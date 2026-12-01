@@ -1,0 +1,92 @@
+<%- include('partials/header', { pageTitle: t('home.title') }) %>
+<main id="main">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+      <h1><%= t('home.title') %></h1>
+      <p class="hero-sub"><%= t('home.subtitle') %></p>
+      <div class="hero-cards">
+        <div class="hero-card">
+          <span class="badge"><%= t('home.guardianBadge') %></span>
+          <p><%= t('home.guardianText') %></p>
+          <a class="btn btn-accent" href="/request"><%= t('nav.request') %></a>
+        </div>
+        <div class="hero-card">
+          <span class="badge badge-alt"><%= t('home.tutorBadge') %></span>
+          <p><%= t('home.tutorText') %></p>
+          <div class="actions">
+            <a class="btn btn-light" href="/tuitions"><%= t('home.browse') %></a>
+            <a class="btn btn-outline-light" href="/apply"><%= t('home.applyTutor') %></a>
+          </div>
+        </div>
+      </div>
+      <% if (counts.open > 0 || counts.filled > 0) { %>
+      <ul class="stats">
+        <li><strong><%= n(counts.open) %></strong><span><%= t('home.statOpen') %></span></li>
+        <% if (counts.filled > 0) { %><li><strong><%= n(counts.filled) %></strong><span><%= t('home.statFilled') %></span></li><% } %>
+      </ul>
+      <% } %>
+      </div>
+      <img class="hero-logo" src="/img/logo-320.png" width="320" height="320" alt="<%= t('site.name') %>">
+    </div>
+  </section>
+
+  <section class="container promo-wrap">
+    <img class="promo" src="/img/banner.jpg" width="1200" height="670" alt="<%= t('site.name') %>: <%= t('site.tagline') %>" loading="lazy">
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <h2><%= t('home.latest') %></h2>
+      <a class="card-link" href="/tuitions"><%= t('home.viewAll') %> →</a>
+    </div>
+    <% if (latest.length) { %>
+      <div class="grid">
+        <% latest.forEach(function (item) { %><%- include('partials/tuition-card', { item: item }) %><% }) %>
+      </div>
+    <% } else { %>
+      <p class="empty"><%= t('home.noneYet') %></p>
+    <% } %>
+  </section>
+
+  <section class="section container" id="how">
+    <h2><%= t('how.title') %></h2>
+    <div class="two-col">
+      <div class="panel">
+        <h3><%= t('how.guardians') %></h3>
+        <ol class="steps">
+          <li><strong><%= t('how.g1') %></strong><span><%= t('how.g1t') %></span></li>
+          <li><strong><%= t('how.g2') %></strong><span><%= t('how.g2t') %></span></li>
+          <li><strong><%= t('how.g3') %></strong><span><%= t('how.g3t') %></span></li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3><%= t('how.tutors') %></h3>
+        <ol class="steps">
+          <li><strong><%= t('how.t1') %></strong><span><%= t('how.t1t') %></span></li>
+          <li><strong><%= t('how.t2') %></strong><span><%= t('how.t2t') %></span></li>
+          <li><strong><%= t('how.t3') %></strong><span><%= t('how.t3t') %></span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="contact-strip">
+      <strong><%= t('home.contactTitle') %></strong>
+      <div class="actions">
+        <a class="btn btn-whatsapp btn-sm" href="https://wa.me/88<%= site.contactPhone %>" target="_blank" rel="noopener"><%= t('footer.whatsapp') %>: <%= site.contactPhone %></a>
+        <% if (site.facebookUrl) { %><a class="btn btn-ghost btn-sm" href="<%= site.facebookUrl %>" target="_blank" rel="noopener"><%= t('footer.facebook') %></a><% } %>
+        <a class="btn btn-ghost btn-sm" href="/contact"><%= t('contact.title') %> (QR)</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="trust">
+      <%- include('partials/icon', { name: 'lock' }) %>
+      <div><strong><%= t('trust.title') %></strong><p><%= t('trust.text') %></p></div>
+    </div>
+  </section>
+</main>
+<%- include('partials/footer') %>

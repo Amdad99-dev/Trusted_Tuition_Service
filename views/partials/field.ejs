@@ -1,0 +1,29 @@
+<%
+  const fe = (locals.errors || {})[f.name];
+  const fv = (locals.values || {})[f.name];
+  const value = fv !== undefined ? fv : (f.default !== undefined ? f.default : '');
+  const id = 'f-' + f.name;
+  const describedBy = [];
+  if (f.hint) describedBy.push(id + '-hint');
+  if (fe) describedBy.push(id + '-error');
+  const db = describedBy.join(' ');
+%>
+<div class="field<%= f.wide ? ' field-wide' : '' %><%= fe ? ' has-error' : '' %>">
+  <label class="label" for="<%= id %>"><%= t(f.label) %><% if (f.bilingual) { %> <span class="label-alt">/ <%= tAlt(f.label) %></span><% } %></label>
+  <% if (f.type === 'select') { %>
+    <select class="input" id="<%= id %>" name="<%= f.name %>"<% if (f.required) { %> required<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>>
+      <option value=""><%= t('req.choose') %></option>
+      <% if (f.groups) { %>
+        <% f.groups.forEach(function (g) { %><optgroup label="<%= g.label %>"><% g.options.forEach(function (o) { %><option value="<%= o.value %>"<% if (String(value) === o.value) { %> selected<% } %>><%= o.label %></option><% }) %></optgroup><% }) %>
+      <% } else { %>
+        <% f.options.forEach(function (o) { %><option value="<%= o.value %>"<% if (String(value) === o.value) { %> selected<% } %>><%= o.label %></option><% }) %>
+      <% } %>
+    </select>
+  <% } else if (f.type === 'textarea') { %>
+    <textarea class="input" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 4 %>" maxlength="<%= f.maxlength %>" data-counter<% if (f.placeholder) { %> placeholder="<%= t(f.placeholder) %>"<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>><%= value %></textarea>
+  <% } else { %>
+    <input class="input" id="<%= id %>" name="<%= f.name %>" type="<%= f.type || 'text' %>" value="<%= value %>"<% if (f.maxlength) { %> maxlength="<%= f.maxlength %>"<% } %><% if (f.required) { %> required<% } %><% if (f.inputmode) { %> inputmode="<%= f.inputmode %>"<% } %><% if (f.autocomplete) { %> autocomplete="<%= f.autocomplete %>"<% } %><% if (f.list) { %> list="<%= f.list %>"<% } %><% if (f.placeholder) { %> placeholder="<%= t(f.placeholder) %>"<% } %><% if (f.digitsOnly) { %> data-digits<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>>
+  <% } %>
+  <% if (f.hint) { %><p class="hint" id="<%= id %>-hint"><%= t(f.hint) %></p><% } %>
+  <% if (fe) { %><p class="field-error" id="<%= id %>-error" role="alert"><%= t(fe.key, fe.params) %></p><% } %>
+</div>

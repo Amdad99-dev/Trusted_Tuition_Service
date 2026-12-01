@@ -1,0 +1,37 @@
+<%- include('partials/header', { pageTitle: t('contact.title'), description: t('contact.subtitle') }) %>
+<main id="main" class="container section narrow">
+  <div class="page-head">
+    <h1><%= t('contact.title') %></h1>
+    <p class="lead"><%= t('contact.subtitle') %></p>
+  </div>
+
+  <div class="two-col">
+    <section class="panel center">
+      <h2 class="h3"><%= t('contact.number') %></h2>
+      <p class="big-id"><%= site.contactPhone %></p>
+      <% if (site.qrWhatsapp) { %>
+      <img class="qr" src="/img/qr-whatsapp.svg" width="220" height="220" alt="<%= t('contact.scanWa') %>">
+      <p class="muted small"><%= t('contact.scanWa') %></p>
+      <% } %>
+      <div class="actions stack">
+        <a class="btn btn-whatsapp btn-block" href="https://wa.me/88<%= site.contactPhone %>" target="_blank" rel="noopener"><%= t('contact.whatsapp') %></a>
+        <a class="btn btn-ghost btn-block" href="tel:+88<%= site.contactPhone %>"><%= t('contact.call') %></a>
+      </div>
+    </section>
+
+    <% if (site.facebookUrl) { %>
+    <section class="panel center">
+      <h2 class="h3"><%= t('footer.facebook') %></h2>
+      <p class="muted small break"><%= site.facebookUrl %></p>
+      <% if (site.qrFacebook) { %>
+      <img class="qr" src="/img/qr-facebook.svg" width="220" height="220" alt="<%= t('contact.scanFb') %>">
+      <p class="muted small"><%= t('contact.scanFb') %></p>
+      <% } %>
+      <div class="actions stack">
+        <a class="btn btn-primary btn-block" href="<%= site.facebookUrl %>" target="_blank" rel="noopener"><%= t('contact.facebook') %></a>
+      </div>
+    </section>
+    <% } %>
+  </div>
+</main>
+<%- include('partials/footer') %>

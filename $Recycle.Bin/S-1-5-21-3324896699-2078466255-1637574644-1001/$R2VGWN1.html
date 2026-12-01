@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyPulse Weather Dashboard</title>
+
+    <!-- Icon library (lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-shell theme-default">
+
+    <!-- HEADER -->
+    <header class="container-wide site-header">
+        <!-- Brand / logo (defaults to Cox's Bazar) -->
+        <div class="brand" onclick="fetchWeatherByCoords(21.4272, 92.0058, 'Cox\'s Bazar', 'Bangladesh')">
+            <div class="brand-logo glass-card txt-cyan-300">
+                <i data-lucide="cloud-sun" class="icon-2xl"></i>
+            </div>
+            <div>
+                <h1 class="brand-title">SkyPulse</h1>
+                <p class="brand-subtitle txt-slate-300-soft">LIVE ATMOSPHERIC DATA</p>
+            </div>
+        </div>
+
+        <!-- Search box -->
+        <div class="search-area">
+            <form id="searchForm" class="search-form" autocomplete="off">
+                <i data-lucide="search" class="search-icon icon-lg txt-slate-300"></i>
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="search-input glass-input"
+                    placeholder="Search city (e.g., Cox's Bazar, Dhaka, London)..."
+                    autocomplete="off"
+                >
+                <button type="button" id="geoBtn" class="geo-btn glass-card txt-cyan-200" title="Use Current Location">
+                    <i data-lucide="navigation" class="icon-sm"></i>
+                    <span class="geo-text">Near Me</span>
+                </button>
+            </form>
+            <div id="searchResults" class="search-results glass-card no-scrollbar hidden"></div>
+        </div>
+
+        <!-- Temperature unit switch -->
+        <div class="unit-toggle glass-card">
+            <button id="unitC" class="unit-btn is-active" onclick="setUnit('C')">°C</button>
+            <button id="unitF" class="unit-btn" onclick="setUnit('F')">°F</button>
+        </div>
+    </header>
+
+    <!-- FAVORITES QUICK BAR -->
+    <div class="favorites-bar">
+        <div id="favoritesContainer" class="favorites-row no-scrollbar"></div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard">
+        <!-- LEFT COLUMN -->
+        <section class="col-left">
+            <!-- Current weather card -->
+            <div class="current-card glass-card">
+                <div class="card-head">
+                    <div>
+                        <div class="city-row">
+                            <h2 id="cityName" class="city-name">--</h2>
+                            <button id="favBtn" class="fav-btn" onclick="toggleFavorite()" title="Save this city to favorites">
+                                <i data-lucide="star" id="favIcon" class="icon-lg"></i>
+                            </button>
+                        </div>
+                        <p id="currentDate" class="current-date txt-slate-200">--</p>
+                    </div>
+                    <span id="weatherBadge" class="badge glass-card-subtle txt-cyan-200">--</span>
+                </div>
+
+                <div class="temp-row">
+                    <div class="temp-main">
+                        <span id="mainTemp" class="main-temp">--</span>
+                        <span id="unitDisplay" class="unit-display txt-slate-300">°C</span>
+                    </div>
+                    <div class="condition">
+                        <div id="weatherIconContainer" class="weather-icon-wrap txt-amber-300">
+                            <i data-lucide="sun" class="icon-weather"></i>
+                        </div>
+                        <p id="weatherDesc" class="weather-desc txt-slate-100">Loading...</p>
+                    </div>
+                </div>
+
+                <div class="card-foot">
+                    <div class="foot-group">
+                        <span class="foot-item">
+                            <i data-lucide="arrow-up" class="icon-md txt-emerald-400"></i>
+                            High: <strong id="highTemp">--</strong>
+                        </span>
+                        <span class="foot-item">
+                            <i data-lucide="arrow-down" class="icon-md txt-sky-400"></i>
+                            Low: <strong id="lowTemp">--</strong>
+                        </span>
+                    </div>
+                    <div class="txt-slate-200">
+                        Feels like <strong id="feelsLike">--</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 24-hour forecast carousel -->
+            <div class="panel glass-card">
+                <div class="panel-head">
+                    <h3 class="panel-title">
+                        <i data-lucide="clock" class="icon-md txt-cyan-300"></i>
+                        24-Hour Forecast
+                    </h3>
+                    <span class="panel-hint txt-slate-300-soft">Hourly trends</span>
+                </div>
+                <div id="hourlyForecastContainer" class="hourly-scroll custom-scrollbar">
+                    <div class="loading-text txt-slate-300-faint">Loading hourly timeline...</div>
+                </div>
+            </div>
+
+            <!-- Key weather metrics -->
+            <div class="metrics-grid">
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">Humidity</span>
+                        <i data-lucide="droplets" class="icon-md txt-blue-300"></i>
+                    </div>
+                    <p id="metricHumidity" class="metric-value">--%</p>
+                    <span id="humidityStatus" class="metric-note txt-slate-300">--</span>
+                </div>
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">Wind</span>
+                        <i data-lucide="wind" class="icon-md txt-teal-300"></i>
+                    </div>
+                    <p id="metricWind" class="metric-value">-- km/h</p>
+                    <span id="metricWindDir" class="metric-note txt-slate-300">Direction: --</span>
+                </div>
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">UV Index</span>
+                        <i data-lucide="sun-medium" class="icon-md txt-amber-300"></i>
+                    </div>
+                    <p id="metricUV" class="metric-value">--</p>
+                    <span id="uvStatus" class="metric-note txt-slate-300">--</span>
+                </div>
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">Pressure</span>
+                        <i data-lucide="gauge" class="icon-md txt-purple-300"></i>
+                    </div>
+                    <p id="metricPressure" class="metric-value">-- hPa</p>
+                    <span id="pressureStatus" class="metric-note txt-slate-300">--</span>
+                </div>
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">Visibility</span>
+                        <i data-lucide="eye" class="icon-md txt-indigo-300"></i>
+                    </div>
+                    <p id="metricVisibility" class="metric-value">-- km</p>
+                    <span id="visibilityStatus" class="metric-note txt-slate-300">--</span>
+                </div>
+                <div class="metric-tile glass-card">
+                    <div class="metric-head">
+                        <span class="metric-label">Sun Cycle</span>
+                        <i data-lucide="sunrise" class="icon-md txt-orange-300"></i>
+                    </div>
+                    <div class="sun-times">
+                        <p>Rise: <strong id="sunriseTime">--</strong></p>
+                        <p>Set: <strong id="sunsetTime">--</strong></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <section class="col-right">
+            <div class="forecast-card glass-card">
+                <div>
+                    <div class="forecast-head">
+                        <h3 class="forecast-title">
+                            <i data-lucide="calendar" class="icon-lg txt-cyan-300"></i>
+                            7-Day Forecast
+                        </h3>
+                        <span class="panel-hint txt-slate-300-soft">Daily Outlook</span>
+                    </div>
+                    <div id="dailyForecastContainer" class="daily-list">
+                        <div class="loading-text loading-text-tall txt-slate-300-faint">Loading 7-day forecast...</div>
+                    </div>
+                </div>
+
+                <div class="info-banner glass-card-subtle">
+                    <div class="info-icon-box txt-cyan-300">
+                        <i data-lucide="info" class="icon-lg"></i>
+                    </div>
+                    <p class="info-text txt-slate-200">
+                        Data sourced live via <strong class="txt-white">Open-Meteo API</strong>. Weather conditions update automatically based on localized satellite telemetry.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer txt-slate-400 container-wide" style="text-align: center; padding: 2rem 0;">
+        <p>© 2026 SkyPulse Weather • Crafted with HTML, CSS &amp; JavaScript</p>
+    </footer>
+
+    <!-- Notification toast -->
+    <div id="toast" class="toast glass-card hidden">
+        <i data-lucide="bell" class="icon-md txt-cyan-300"></i>
+        <span id="toastMsg" class="toast-msg">Notification message</span>
+    </div>
+
+    <!-- Script file -->
+    <script src="script.js"></script>
+</body>
+</html>

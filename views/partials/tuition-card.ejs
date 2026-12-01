@@ -1,0 +1,20 @@
+<a class="card tuition-card" href="/tuitions/<%= item.code %>">
+  <div class="card-top">
+    <span class="id-badge"><%= t('card.id') %> <%= item.code %></span>
+    <span class="muted small"><%= t('card.posted', { time: timeAgo(item.createdAt) }) %></span>
+  </div>
+  <h3 class="card-title"><%= item.subject %></h3>
+  <div class="chips">
+    <span class="chip chip-brand"><%= opt('classLevels', item.classLevel) %></span>
+    <span class="chip"><%= opt('mediums', item.medium) %></span>
+  </div>
+  <ul class="facts">
+    <li><%- include('icon', { name: 'pin' }) %><span><%= place(item) %></span></li>
+    <li><%- include('icon', { name: 'calendar' }) %><span><%= t('card.days', { n: item.daysPerWeek }) %></span></li>
+    <li><%- include('icon', { name: 'user' }) %><span><%= opt('tutorGenders', item.tutorGender) %></span></li>
+  </ul>
+  <div class="card-bottom">
+    <span class="salary"><%= money(item.salary) %> <small><%= t('card.perMonth') %></small></span>
+    <span class="card-link"><%= t('card.view') %> →</span>
+  </div>
+</a>

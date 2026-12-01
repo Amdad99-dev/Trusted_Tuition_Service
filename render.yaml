@@ -1,0 +1,27 @@
+# One-click deploy file for Render (https://render.com). See DEPLOY.md.
+services:
+  - type: web
+    name: trusted-tuition-service
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true  # Render creates it once and keeps it
+      - key: DATA_KEY
+        generateValue: true  # scrambles phone numbers in the database. COPY IT to a safe place (see SECURITY.md)
+      - key: MONGODB_URI
+        sync: false          # you type it in the Render page (never put it in GitHub)
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: AUTO_PUBLISH
+        value: "true"
+      - key: DEFAULT_LANG
+        value: bn

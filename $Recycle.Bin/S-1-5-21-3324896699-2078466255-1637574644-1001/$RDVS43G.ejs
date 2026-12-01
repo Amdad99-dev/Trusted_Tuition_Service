@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- Step 1: Include the shared head partial with the title and stylesheet. -->
+ <%- include('./partials/head.ejs') %>
+
+<body>
+  <!-- Step 2: Include the site's shared navigation links. -->
+  <%- include('./partials/nav.ejs') %>
+
+    <!-- Step 3: Explain that the requested page could not be found. -->
+    <div class="content not-found">
+        OOPS, page not found :)
+    </div>
+
+       <!-- Step 4: Include the shared footer. -->
+       <%- include('./partials/footer.ejs') %>
+</body>
+
+</html>

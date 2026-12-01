@@ -1,0 +1,24 @@
+<% /* expects: phone. Optional: wa = { onlyLabel, onlyHref, detailsLabel, detailsHref, note } -> WhatsApp button opens 2 options */ %>
+<% const waMenu = locals.wa || null; %>
+<% if (!phone) { %>
+<span class="muted small">Number unavailable (check DATA_KEY)</span>
+<% } else { %>
+<span class="contact">
+  <a class="phone-link" href="<%= telLink(phone) %>"><%- include('../partials/icon', { name: 'phone' }) %><%= formatBdMobile(phone) %></a>
+  <% if (waMenu) { %>
+  <details class="wa-menu">
+    <summary class="btn btn-ghost btn-xs">WhatsApp &#9662;</summary>
+    <div class="wa-options">
+      <a class="wa-option" href="<%= waMenu.onlyHref %>" target="_blank" rel="noopener"><%= waMenu.onlyLabel %></a>
+      <% if (waMenu.detailsHref) { %>
+      <a class="wa-option wa-option-alt" href="<%= waMenu.detailsHref %>" target="_blank" rel="noopener"><%= waMenu.detailsLabel %></a>
+      <% } else { %>
+      <span class="wa-option wa-option-off"><%= waMenu.detailsLabel %> (<%= waMenu.note %>)</span>
+      <% } %>
+    </div>
+  </details>
+  <% } else { %>
+  <a class="btn btn-ghost btn-xs" href="<%= whatsappLink(phone) %>" target="_blank" rel="noopener">WhatsApp</a>
+  <% } %>
+</span>
+<% } %>

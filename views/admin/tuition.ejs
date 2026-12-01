@@ -1,0 +1,128 @@
+<%- include('../partials/header', { pageTitle: 'Tuition ' + tuition.code, noindex: true }) %>
+<main id="main" class="container section narrow-lg">
+  <a class="back-link" href="/admin">← Back to dashboard</a>
+  <% if (flash) { %><div class="alert alert-ok" role="status"><%= flash %></div><% } %>
+
+  <article class="panel">
+    <div class="card-top"><span class="id-badge">ID <%= tuition.code %></span><span class="status status-<%= tuition.status %>"><%= tuition.status %></span></div>
+    <h1><%= tuition.subject %></h1>
+    
+    <!-- 1. Guardian Box & WhatsApp Options -->
+    <div class="private-box">
+      <strong>Guardian (private, only you see this)</strong>
+      <p class="big-name"><%= tuition.guardianName %></p>
+      
+      <!-- অভিভাবকের ফোন নম্বর -->
+      <p style="font-size: 1.15rem; font-weight: bold; margin: 5px 0;">
+        📞 <a href="tel:<%= tuition.guardianPhone %>"><%= tuition.guardianPhone %></a>
+      </p>
+      
+      <% if (apps && apps.length > 0) { %>
+        <% const selectedApp = apps.find(app => app.status === 'selected') || apps[0]; %>
+        <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম, Trusted Tuition Service থেকে বলছি। আপনার টিউশন আইডি ' + tuition.code + ' সম্পর্কে কথা বলতে চাচ্ছিলাম।') %>" target="_blank" class="btn btn-sm btn-primary">
+            💬 Chat with Guardian
+          </a>
+          <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম অভিভাবক, আপনার টিউশনের জন্য সিলেক্টেড টিউটরের বিস্তারিত তথ্য নিচে দেওয়া হলো:\n\n📌 টিউশন আইডি: ' + tuition.code + '\n📚 বিষয়: ' + tuition.subject + '\n\n👨‍🎓 টিউটরের তথ্য:\n• নাম: ' + selectedApp.tutorName + '\n• মোবাইল: ' + selectedApp.tutorPhone + '\n• বিশ্ববিদ্যালয়/কলেজ: ' + selectedApp.university + '\n• SSC: ' + selectedApp.sscSchool + ' (GPA: ' + selectedApp.sscResult + ')\n• HSC: ' + selectedApp.hscCollege + ' (GPA: ' + selectedApp.hscResult + ')\n• অভিজ্ঞতা: ' + selectedApp.experience) %>" target="_blank" class="btn btn-sm btn-ghost">
+            📤 Send Tutor Full Details to Guardian
+          </a>
+        </div>
+      <% } else { %>
+        <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম, Trusted Tuition Service থেকে বলছি। আপনার টিউশন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-sm btn-primary">
+            💬 Chat with Guardian
+          </a>
+        </div>
+        <p class="muted small">No tutor applications yet to send details.</p>
+      <% } %>
+
+      <% if (tuition.address) { %><p class="small"><strong>Address (private):</strong> <%= tuition.address %></p><% } %>
+    </div>
+
+    <dl class="detail-grid">
+      <div><dt>Class</dt><dd><%= opt('classLevels', tuition.classLevel) %></dd></div>
+      <div><dt>Medium</dt><dd><%= opt('mediums', tuition.medium) %></dd></div>
+      <div><dt>School / College</dt><dd><%= tuition.institution || '—' %></dd></div>
+      <div><dt>Student</dt><dd><%= opt('studentGenders', tuition.studentGender) %></dd></div>
+      <div><dt>Tutor wanted</dt><dd><%= opt('tutorGenders', tuition.tutorGender) %></dd></div>
+      <div><dt>Days / week</dt><dd><%= tuition.daysPerWeek %></dd></div>
+      <div><dt>Preferred time</dt><dd><%= tuition.preferredTime || '—' %></dd></div>
+      <div><dt>Area</dt><dd><%= place(tuition) %></dd></div>
+      <div><dt>Salary</dt><dd><%= money(tuition.salary) %> / month</dd></div>
+      <div><dt>Posted</dt><dd><%= formatDate(tuition.createdAt, true) %></dd></div>
+    </dl>
+    <% if (tuition.details) { %><h2 class="h3">Details</h2><p class="prewrap"><%= tuition.details %></p><% } %>
+
+    <h2 class="h3">Actions</h2>
+    <div class="actions">
+      <% const act = function (status, label, cls) { %>
+      <form method="post" action="/admin/tuitions/<%= tuition.code %>/status" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= status %>">
+        <button class="btn <%= cls %> btn-sm" type="submit"><%= label %></button>
+      </form>
+      <% }; %>
+      <% if (tuition.status === 'pending') { act('open', 'Approve & publish', 'btn-primary'); act('rejected', 'Reject', 'btn-ghost'); } %>
+      <% if (tuition.status === 'open') { act('filled', 'Mark as filled', 'btn-primary'); act('pending', 'Unpublish', 'btn-ghost'); } %>
+      <% if (tuition.status === 'filled') { act('open', 'Reopen', 'btn-primary'); } %>
+      <% if (tuition.status === 'rejected') { act('pending', 'Move to pending', 'btn-ghost'); act('open', 'Approve & publish', 'btn-primary'); } %>
+      <form method="post" action="/admin/tuitions/<%= tuition.code %>/delete" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-danger btn-sm" type="submit" data-confirm="Delete this request and all its applications? This cannot be undone.">Delete</button>
+      </form>
+    </div>
+  </article>
+
+  <!-- 2. Tutor Applications & WhatsApp Options -->
+  <section class="panel">
+    <h2>Tutor applications (<%= apps.length %>)</h2>
+    <% if (!apps.length) { %><p class="muted">No tutor has applied yet.</p><% } %>
+    <% apps.forEach(function (a) { %>
+    <div class="app-card">
+      <div class="card-top"><strong><%= a.tutorName %></strong><span class="status status-app-<%= a.status %>"><%= a.status %></span></div>
+      
+      <!-- টিউটরের ফোন নম্বর -->
+      <p style="font-size: 1.05rem; font-weight: bold; margin: 5px 0;">
+        📞 <a href="tel:<%= a.tutorPhone %>"><%= a.tutorPhone %></a>
+      </p>
+
+      <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম ' + a.tutorName + ', Trusted Tuition Service থেকে বলছি। আপনার টিউশন আবেদন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-xs btn-primary">
+          💬 Chat with Tutor
+        </a>
+        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('অভিনন্দন ' + a.tutorName + '! আপনার টিউশন আবেদনটি কনফার্ম করা হয়েছে।\n\n📌 টিউশন আইডি: ' + tuition.code + ' \n📚 বিষয়: ' + tuition.subject + '\n💰 বেতন: ' + tuition.salary + ' TK\n📍 লোকেশন: ' + place(tuition) + '\n\n👤 অভিভাবকের নাম: ' + tuition.guardianName + '\n📞 অভিভাবকের মোবাইল: ' + tuition.guardianPhone + '\n🏠 ঠিকানা: ' + (tuition.address || 'আলোচনা সাপেক্ষে')) %>" target="_blank" class="btn btn-xs btn-ghost">
+          📤 Send Tuition & Guardian Details to Tutor
+        </a>
+      </div>
+
+      <dl class="app-facts">
+        <div><dt>College / University</dt><dd><%= a.university %></dd></div>
+        <div><dt>SSC school</dt><dd><%= a.sscSchool %> <span class="muted">· result: <strong><%= a.sscResult %></strong></span></dd></div>
+        <div><dt>HSC college</dt><dd><%= a.hscCollege %> <span class="muted">· result: <strong><%= a.hscResult %></strong></span></dd></div>
+        <div><dt>Experience</dt><dd class="prewrap"><%= a.experience %></dd></div>
+      </dl>
+      <p class="muted small">Applied <%= formatDate(a.createdAt, true) %></p>
+      <% if (a.lastSms && a.lastSms.at) { %>
+        <p class="small sms-note <%= a.lastSms.ok ? 'sms-ok' : 'sms-bad' %>"><%= a.lastSms.ok ? 'SMS sent to the tutor' : 'SMS NOT sent: ' + (a.lastSms.error || 'unknown reason') %> · <%= formatDate(a.lastSms.at, true) %></p>
+      <% } %>
+      <div class="actions">
+        <form method="post" action="/admin/applications/<%= a._id %>/accept" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-primary btn-xs" type="submit" data-confirm="Accept this tutor? An SMS with the tuition location and the guardian's name and mobile number will be sent to the tutor.">
+            <%= a.status === 'selected' ? 'Resend acceptance SMS' : 'Accept + send SMS' %></button>
+        </form>
+        <% ['contacted', 'rejected'].forEach(function (s) { if (a.status !== s) { %>
+        <form method="post" action="/admin/applications/<%= a._id %>/status" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= s %>">
+          <button class="btn btn-ghost btn-xs" type="submit">Mark <%= s %></button>
+        </form>
+        <% } }) %>
+        <form method="post" action="/admin/applications/<%= a._id %>/delete" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-danger btn-xs" type="submit" data-confirm="Delete this application?">Delete</button>
+        </form>
+      </div>
+    </div>
+    <% }) %>
+  </section>
+</main>
+<%- include('../partials/footer') %>
