@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Trusted Tuition Service Cox’s Bazar: Tuition Portal (v3)
 
 A bilingual (বাংলা / English) tuition portal.
@@ -98,3 +99,6 @@ test/             80 automated tests (testing/ holds the fake database they use)
 ## Ideas for later
 
 Edit-a-request form for the owner, email/SMS alert when a new request arrives, tutor profiles, a monthly export of data.
+=======
+# Trusted_Tuition_Service
+>>>>>>> 9cbff18e77d283eb73a314e9ff0b63dfb382c813
