@@ -7,6 +7,33 @@
   if (f.hint) describedBy.push(id + '-hint');
   if (fe) describedBy.push(id + '-error');
   const db = describedBy.join(' ');
+
+  // প্লেসহোল্ডার অনুবাদের জন্য নিরাপদ ফলব্যাক লজিক
+  let resolvedPlaceholder = '';
+  if (f.placeholder) {
+    resolvedPlaceholder = typeof t === 'function' ? t(f.placeholder) : f.placeholder;
+    if (!resolvedPlaceholder || resolvedPlaceholder === f.placeholder) {
+      const fallbacks = {
+        'req.namePh': lang === 'en' ? 'Enter your full name' : 'আপনার নাম দিন',
+        'req.phonePh': lang === 'en' ? 'Enter 11-digit phone number' : 'মোবাইল নম্বর দিন (১১ সংখ্যা)',
+        'req.subjectPh': lang === 'en' ? 'e.g., Math, English' : 'যেমন: গণিত, ইংরেজি',
+        'req.institutionPh': lang === 'en' ? 'e.g., Cox\'s Bazar Govt. High School' : 'যেমন: কক্সবাজার সরকারি উচ্চ বিদ্যালয়',
+        'req.areaOtherPh': lang === 'en' ? 'e.g., Area or road name' : 'যেমন: আপনার পাড়া বা রাস্তার নাম',
+        'req.timePh': lang === 'en' ? 'e.g., 5-7 PM' : 'যেমন: সন্ধ্যা ৫–৭টা',
+        'req.detailsPh': lang === 'en' ? 'e.g., Exam prep, weak in math...' : 'যেমন: পরীক্ষার প্রস্তুতি, গণিতে দুর্বল…',
+        'req.addressPh': lang === 'en' ? 'e.g., House 12, Road 3' : 'যেমন: বাড়ি ১২, রোড ৩, কলাতলী মসজিদের কাছে',
+        'tutor.namePh': lang === 'en' ? 'Enter your full name' : 'আপনার পূর্ণ নাম দিন',
+        'tutor.phonePh': lang === 'en' ? 'Enter contact number (11 digits)' : 'যোগাযোগের নম্বর দিন (১১ সংখ্যা)',
+        'tutor.schoolPh': lang === 'en' ? 'Choose or type school name...' : 'স্কুলের নাম বেছে নিন / লিখুন…',
+        'tutor.collegePh': lang === 'en' ? 'Choose or type college name...' : 'কলেজের নাম বেছে নিন / লিখুন…',
+        'tutor.universityPh': lang === 'en' ? 'Choose or type university name...' : 'ভার্সিটি / কলেজের নাম বেছে নিন / লিখুন…',
+        'tutor.sscResultPh': lang === 'en' ? 'e.g., GPA 5.00' : 'যেমন: জিপিএ ৫.০০',
+        'tutor.experiencePh': lang === 'en' ? 'e.g., 2 years, or none' : 'যেমন: ২ বছর, অথবা নেই',
+        'tutor.codesPh': lang === 'en' ? 'e.g., 1001' : 'যেমন: 1001'
+      };
+      resolvedPlaceholder = fallbacks[f.placeholder] || f.placeholder;
+    }
+  }
 %>
 <div class="field<%= f.wide ? ' field-wide' : '' %><%= fe ? ' has-error' : '' %>">
   <label class="label" for="<%= id %>"><%= t(f.label) %><% if (f.bilingual) { %> <span class="label-alt">/ <%= tAlt(f.label) %></span><% } %></label>
@@ -20,9 +47,9 @@
       <% } %>
     </select>
   <% } else if (f.type === 'textarea') { %>
-    <textarea class="input" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 4 %>" maxlength="<%= f.maxlength %>" data-counter<% if (f.placeholder) { %> placeholder="<%= t(f.placeholder) %>"<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>><%= value %></textarea>
+    <textarea class="input" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 4 %>" maxlength="<%= f.maxlength %>" data-counter<% if (resolvedPlaceholder) { %> placeholder="<%= resolvedPlaceholder %>"<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>><%= value %></textarea>
   <% } else { %>
-    <input class="input" id="<%= id %>" name="<%= f.name %>" type="<%= f.type || 'text' %>" value="<%= value %>"<% if (f.maxlength) { %> maxlength="<%= f.maxlength %>"<% } %><% if (f.required) { %> required<% } %><% if (f.inputmode) { %> inputmode="<%= f.inputmode %>"<% } %><% if (f.autocomplete) { %> autocomplete="<%= f.autocomplete %>"<% } %><% if (f.list) { %> list="<%= f.list %>"<% } %><% if (f.placeholder) { %> placeholder="<%= t(f.placeholder) %>"<% } %><% if (f.digitsOnly) { %> data-digits<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>>
+    <input class="input" id="<%= id %>" name="<%= f.name %>" type="<%= f.type || 'text' %>" value="<%= value %>"<% if (f.maxlength) { %> maxlength="<%= f.maxlength %>"<% } %><% if (f.minlength) { %> minlength="<%= f.minlength %>"<% } %><% if (f.pattern) { %> pattern="<%= f.pattern %>"<% } %><% if (f.required) { %> required<% } %><% if (f.inputmode) { %> inputmode="<%= f.inputmode %>"<% } %><% if (f.autocomplete) { %> autocomplete="<%= f.autocomplete %>"<% } %><% if (f.list) { %> list="<%= f.list %>"<% } %><% if (resolvedPlaceholder) { %> placeholder="<%= resolvedPlaceholder %>"<% } %><% if (f.digitsOnly) { %> data-digits<% } %><% if (fe) { %> aria-invalid="true"<% } %><% if (db) { %> aria-describedby="<%= db %>"<% } %>>
   <% } %>
   <% if (f.hint) { %><p class="hint" id="<%= id %>-hint"><%= t(f.hint) %></p><% } %>
   <% if (fe) { %><p class="field-error" id="<%= id %>-error" role="alert"><%= t(fe.key, fe.params) %></p><% } %>

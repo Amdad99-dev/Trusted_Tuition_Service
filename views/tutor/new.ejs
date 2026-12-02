@@ -2,7 +2,9 @@
 <main id="main" class="container section narrow">
   <div class="page-head">
     <h1><%= t('tutor.title') %></h1>
-    <p class="lead"><%= t('tutor.subtitle') %></p>
+    <% if (t('tutor.subtitle')) { %>
+      <p class="lead"><%= t('tutor.subtitle') %></p>
+    <% } %>
   </div>
 
   <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert"><%= t('req.fixErrors') %></div><% } %>
@@ -12,44 +14,47 @@
     <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
     <h2 class="form-section field-wide"><%= t('tutor.sectionYou') %></h2>
-    <%- include('../partials/field', { f: { name: 'tutorName', label: 'tutor.name', bilingual: true, required: true, maxlength: 80, autocomplete: 'name' } }) %>
-    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', bilingual: true, type: 'tel', required: true, maxlength: 20, inputmode: 'tel', autocomplete: 'tel', hint: 'hint.phone', digitsOnly: true } }) %>
-    <%- include('../partials/field', { f: { name: 'university', label: 'tutor.university', bilingual: true, required: true, maxlength: 150, placeholder: 'tutor.universityPh', list: 'inst-higher', hint: 'hint.institution', wide: true } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorName', label: 'tutor.name', required: true, maxlength: 80, placeholder: 'tutor.namePh', autocomplete: 'name' } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', type: 'tel', required: true, maxlength: 11, minlength: 11, pattern: '01[0-9]{9}', placeholder: 'tutor.phonePh', inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'university', label: 'tutor.university', required: true, maxlength: 150, placeholder: 'tutor.universityPh', list: 'inst-higher', wide: true } }) %>
 
-    <!-- টিউটরের নিজের ডিপার্টমেন্ট সিলেক্ট করার ড্রপডাউন (name="department" করা হয়েছে) -->
+    <!-- টিউটরের নিজের ডিপার্টমেন্ট সিলেক্ট করার ড্রপডাউন -->
     <div class="field field-wide <%= errors.department ? 'has-error' : '' %>">
-      <label class="label" for="f-department">Your Department / আপনার ডিপার্টমেন্ট বা বিভাগ <span class="req">*</span></label>
+      <label class="label" for="f-department">
+        <%= lang === 'en' ? 'Preferred Tutor Department (Optional)' : 'পছন্দের টিউটরের বিভাগ (ঐচ্ছিক)' %> 
+        <span class="req">*</span>
+      </label>
       <select class="input form-select" id="f-department" name="department" required>
-        <option value="" disabled <%= !values.department ? 'selected' : '' %>>ডিপার্টমেন্ট সিলেক্ট করুন / Select Department...</option>
-        <option value="Physics" <%= values.department === 'Physics' ? 'selected' : '' %>>পদার্থবিজ্ঞান বিভাগ (Physics)</option>
-        <option value="Mathematics" <%= values.department === 'Mathematics' ? 'selected' : '' %>>গণিত বিভাগ (Mathematics)</option>
-        <option value="CSE" <%= values.department === 'CSE' ? 'selected' : '' %>>কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং (CSE)</option>
-        <option value="English" <%= values.department === 'English' ? 'selected' : '' %>>ইংরেজি বিভাগ (English)</option>
-        <option value="Accounting" <%= values.department === 'Accounting' ? 'selected' : '' %>>হিসাববিজ্ঞান বিভাগ (Accounting)</option>
-        <option value="EEE" <%= values.department === 'EEE' ? 'selected' : '' %>>ইলেকট্রিক্যাল অ্যান্ড ইলেকট্রনিক ইঞ্জিনিয়ারিং (EEE)</option>
-        <option value="Civil Engineering" <%= values.department === 'Civil Engineering' ? 'selected' : '' %>>সিভিল ইঞ্জিনিয়ারিং (Civil Engineering)</option>
-        <option value="Mechanical Engineering" <%= values.department === 'Mechanical Engineering' ? 'selected' : '' %>>মেকানিক্যাল ইঞ্জিনিয়ারিং (Mechanical Engineering)</option>
-        <option value="Chemistry" <%= values.department === 'Chemistry' ? 'selected' : '' %>>রসায়ন বিভাগ (Chemistry)</option>
-        <option value="Statistics" <%= values.department === 'Statistics' ? 'selected' : '' %>>পরিসংখ্যান বিভাগ (Statistics)</option>
-        <option value="Biology" <%= values.department === 'Biology' ? 'selected' : '' %>>উদ্ভিদবিদ্যা / প্রাণিবিদ্যা / জীববিজ্ঞান (Biology)</option>
-        <option value="Bangla" <%= values.department === 'Bangla' ? 'selected' : '' %>>বাংলা বিভাগ (Bangla)</option>
-        <option value="Economics" <%= values.department === 'Economics' ? 'selected' : '' %>>অর্থনীতি বিভাগ (Economics)</option>
-        <option value="Political Science" <%= values.department === 'Political Science' ? 'selected' : '' %>>রাষ্ট্রবিজ্ঞান বিভাগ (Political Science)</option>
-        <option value="Sociology" <%= values.department === 'Sociology' ? 'selected' : '' %>>সমাজবিজ্ঞান বিভাগ (Sociology)</option>
-        <option value="History" <%= values.department === 'History' ? 'selected' : '' %>>ইতিহাস বিভাগ (History)</option>
-        <option value="Islamic History" <%= values.department === 'Islamic History' ? 'selected' : '' %>>ইসলামের ইতিহাস ও সংস্কৃতি (Islamic History)</option>
-        <option value="Philosophy" <%= values.department === 'Philosophy' ? 'selected' : '' %>>দর্শন বিভাগ (Philosophy)</option>
-        <option value="Finance & Banking" <%= values.department === 'Finance & Banking' ? 'selected' : '' %>>ফিন্যান্স ও ব্যাংকিং (Finance & Banking)</option>
-        <option value="Management" <%= values.department === 'Management' ? 'selected' : '' %>>ব্যবস্থাপনা বিভাগ (Management)</option>
-        <option value="Marketing" <%= values.department === 'Marketing' ? 'selected' : '' %>>মার্কেটিং বিভাগ (Marketing)</option>
-        <option value="BBA" <%= values.department === 'BBA' ? 'selected' : '' %>>বিবিএ (BBA)</option>
-        <option value="Law / LLB" <%= values.department === 'Law / LLB' ? 'selected' : '' %>>আইন বিভাগ (Law / LLB)</option>
-        <option value="Medical" <%= values.department === 'Medical' ? 'selected' : '' %>>মেডিকেল / এমবিবিএস / ডেন্টাল (Medical)</option>
-        <option value="Pharmacy" <%= values.department === 'Pharmacy' ? 'selected' : '' %>>ফার্মেসি বিভাগ (Pharmacy)</option>
-        <option value="Agriculture" <%= values.department === 'Agriculture' ? 'selected' : '' %>>কৃষি বিজ্ঞান (Agriculture)</option>
-        <option value="Islamic Studies" <%= values.department === 'Islamic Studies' ? 'selected' : '' %>>ইসলামিক স্টাডিজ / আরবি (Islamic Studies)</option>
-        <option value="ICT" <%= values.department === 'ICT' ? 'selected' : '' %>>আইসিটি (ICT)</option>
-        <option value="Other" <%= values.department === 'Other' ? 'selected' : '' %>>অন্যান্য ডিপার্টমেন্ট (Other)</option>
+        <option value="" disabled <%= !values.department ? 'selected' : '' %>><%= lang === 'en' ? 'Select Department...' : 'ডিপার্টমেন্ট সিলেক্ট করুন...' %></option>
+        <option value="Physics" <%= values.department === 'Physics' ? 'selected' : '' %>><%= lang === 'en' ? 'Physics' : 'পদার্থবিজ্ঞান (Physics)' %></option>
+        <option value="Mathematics" <%= values.department === 'Mathematics' ? 'selected' : '' %>><%= lang === 'en' ? 'Mathematics' : 'গণিত (Mathematics)' %></option>
+        <option value="CSE" <%= values.department === 'CSE' ? 'selected' : '' %>><%= lang === 'en' ? 'CSE' : 'কম্পিউটার সায়েন্স (CSE)' %></option>
+        <option value="English" <%= values.department === 'English' ? 'selected' : '' %>><%= lang === 'en' ? 'English' : 'ইংরেজি (English)' %></option>
+        <option value="Accounting" <%= values.department === 'Accounting' ? 'selected' : '' %>><%= lang === 'en' ? 'Accounting' : 'হিসাববিজ্ঞান (Accounting)' %></option>
+        <option value="EEE" <%= values.department === 'EEE' ? 'selected' : '' %>><%= lang === 'en' ? 'EEE' : 'ইলেকট্রিক্যাল (EEE)' %></option>
+        <option value="Civil Engineering" <%= values.department === 'Civil Engineering' ? 'selected' : '' %>><%= lang === 'en' ? 'Civil Engineering' : 'সিভিল ইঞ্জিনিয়ারিং (Civil Engineering)' %></option>
+        <option value="Mechanical Engineering" <%= values.department === 'Mechanical Engineering' ? 'selected' : '' %>><%= lang === 'en' ? 'Mechanical Engineering' : 'মেকানিক্যাল ইঞ্জিনিয়ারিং (Mechanical Engineering)' %></option>
+        <option value="Chemistry" <%= values.department === 'Chemistry' ? 'selected' : '' %>><%= lang === 'en' ? 'Chemistry' : 'রসায়ন (Chemistry)' %></option>
+        <option value="Statistics" <%= values.department === 'Statistics' ? 'selected' : '' %>><%= lang === 'en' ? 'Statistics' : 'পরিসংখ্যান (Statistics)' %></option>
+        <option value="Biology" <%= values.department === 'Biology' ? 'selected' : '' %>><%= lang === 'en' ? 'Biology' : 'জীববিজ্ঞান (Biology)' %></option>
+        <option value="Bangla" <%= values.department === 'Bangla' ? 'selected' : '' %>><%= lang === 'en' ? 'Bangla' : 'বাংলা (Bangla)' %></option>
+        <option value="Economics" <%= values.department === 'Economics' ? 'selected' : '' %>><%= lang === 'en' ? 'Economics' : 'অর্থনীতি (Economics)' %></option>
+        <option value="Political Science" <%= values.department === 'Political Science' ? 'selected' : '' %>><%= lang === 'en' ? 'Political Science' : 'রাষ্ট্রবিজ্ঞান (Political Science)' %></option>
+        <option value="Sociology" <%= values.department === 'Sociology' ? 'selected' : '' %>><%= lang === 'en' ? 'Sociology' : 'সমাজবিজ্ঞান (Sociology)' %></option>
+        <option value="History" <%= values.department === 'History' ? 'selected' : '' %>><%= lang === 'en' ? 'History' : 'ইতিহাস (History)' %></option>
+        <option value="Islamic History" <%= values.department === 'Islamic History' ? 'selected' : '' %>><%= lang === 'en' ? 'Islamic History' : 'ইসলামের ইতিহাস (Islamic History)' %></option>
+        <option value="Philosophy" <%= values.department === 'Philosophy' ? 'selected' : '' %>><%= lang === 'en' ? 'Philosophy' : 'দর্শন (Philosophy)' %></option>
+        <option value="Finance & Banking" <%= values.department === 'Finance & Banking' ? 'selected' : '' %>><%= lang === 'en' ? 'Finance & Banking' : 'ফিন্যান্স ও ব্যাংকিং (Finance & Banking)' %></option>
+        <option value="Management" <%= values.department === 'Management' ? 'selected' : '' %>><%= lang === 'en' ? 'Management' : 'ব্যবস্থাপনা (Management)' %></option>
+        <option value="Marketing" <%= values.department === 'Marketing' ? 'selected' : '' %>><%= lang === 'en' ? 'Marketing' : 'মার্কেটিং (Marketing)' %></option>
+        <option value="BBA" <%= values.department === 'BBA' ? 'selected' : '' %>>BBA</option>
+        <option value="Law / LLB" <%= values.department === 'Law / LLB' ? 'selected' : '' %>>Law / LLB</option>
+        <option value="Medical" <%= values.department === 'Medical' ? 'selected' : '' %>><%= lang === 'en' ? 'Medical' : 'মেডিকেল / এমবিবিএস (Medical)' %></option>
+        <option value="Pharmacy" <%= values.department === 'Pharmacy' ? 'selected' : '' %>><%= lang === 'en' ? 'Pharmacy' : 'ফার্মেসি (Pharmacy)' %></option>
+        <option value="Agriculture" <%= values.department === 'Agriculture' ? 'selected' : '' %>><%= lang === 'en' ? 'Agriculture' : 'কৃষি বিজ্ঞান (Agriculture)' %></option>
+        <option value="Islamic Studies" <%= values.department === 'Islamic Studies' ? 'selected' : '' %>><%= lang === 'en' ? 'Islamic Studies' : 'ইসলামিক স্টাডিজ (Islamic Studies)' %></option>
+        <option value="ICT" <%= values.department === 'ICT' ? 'selected' : '' %>>ICT</option>
+        <option value="Other" <%= values.department === 'Other' ? 'selected' : '' %>><%= lang === 'en' ? 'Other' : 'অন্যান্য (Other)' %></option>
       </select>
       <% if (errors.department) { %>
         <p class="field-error" role="alert"><%= t(errors.department.key, errors.department.params) %></p>
@@ -57,18 +62,31 @@
     </div>
 
     <h2 class="form-section field-wide"><%= t('tutor.sectionEdu') %></h2>
-    <%- include('../partials/field', { f: { name: 'sscSchool', label: 'tutor.sscSchool', bilingual: true, required: true, maxlength: 150, list: 'inst-school' } }) %>
-    <%- include('../partials/field', { f: { name: 'sscResult', label: 'tutor.sscResult', bilingual: true, required: true, maxlength: 30, placeholder: 'tutor.sscResultPh' } }) %>
-    <%- include('../partials/field', { f: { name: 'hscCollege', label: 'tutor.hscCollege', bilingual: true, required: true, maxlength: 150, list: 'inst-college' } }) %>
-    <%- include('../partials/field', { f: { name: 'hscResult', label: 'tutor.hscResult', bilingual: true, required: true, maxlength: 30, placeholder: 'tutor.sscResultPh' } }) %>
-    <%- include('../partials/field', { f: { name: 'experience', label: 'tutor.experience', bilingual: true, required: true, maxlength: 200, placeholder: 'tutor.experiencePh', wide: true } }) %>
+    <%- include('../partials/field', { f: { name: 'sscSchool', label: 'tutor.sscSchool', required: true, maxlength: 150, placeholder: 'tutor.schoolPh', list: 'inst-school' } }) %>
+    <%- include('../partials/field', { f: { name: 'sscResult', label: 'tutor.sscResult', required: true, maxlength: 30, placeholder: 'tutor.sscResultPh' } }) %>
+    <%- include('../partials/field', { f: { name: 'hscCollege', label: 'tutor.hscCollege', required: true, maxlength: 150, placeholder: 'tutor.collegePh', list: 'inst-college' } }) %>
+    <%- include('../partials/field', { f: { name: 'hscResult', label: 'tutor.hscResult', required: true, maxlength: 30, placeholder: 'tutor.sscResultPh' } }) %>
+    <%- include('../partials/field', { f: { name: 'experience', label: 'tutor.experience', required: true, maxlength: 200, placeholder: 'tutor.experiencePh', wide: true } }) %>
 
     <h2 class="form-section field-wide"><%= t('tutor.sectionTuition') %></h2>
-    <%- include('../partials/field', { f: { name: 'tuitionCodes', label: 'tutor.codes', bilingual: true, required: true, maxlength: 60, inputmode: 'numeric', placeholder: 'tutor.codesPh', hint: 'tutor.codesHint', digitsOnly: true, wide: true } }) %>
+    <%- include('../partials/field', { f: { name: 'tuitionCodes', label: 'tutor.codes', required: true, maxlength: 60, inputmode: 'numeric', placeholder: 'tutor.codesPh', digitsOnly: true, wide: true } }) %>
 
-    <datalist id="inst-higher"><% institutions(['higher', 'college']).forEach(function (n) { %><option value="<%= n %>"></option><% }) %></datalist>
-    <datalist id="inst-school"><% institutions(['school']).forEach(function (n) { %><option value="<%= n %>"></option><% }) %></datalist>
-    <datalist id="inst-college"><% institutions(['college']).forEach(function (n) { %><option value="<%= n %>"></option><% }) %></datalist>
+    <!-- ভাষা পরিবর্তনের সাথে ডাইনামিক ডেটালিষ্ট রেন্ডার -->
+    <datalist id="inst-higher">
+      <% institutions(['higher', 'college'], lang).forEach(function (n) { %>
+        <option value="<%= n %>"></option>
+      <% }) %>
+    </datalist>
+    <datalist id="inst-school">
+      <% institutions(['school'], lang).forEach(function (n) { %>
+        <option value="<%= n %>"></option>
+      <% }) %>
+    </datalist>
+    <datalist id="inst-college">
+      <% institutions(['college', 'higher'], lang).forEach(function (n) { %>
+        <option value="<%= n %>"></option>
+      <% }) %>
+    </datalist>
 
     <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('tutor.submit') %></button></div>
   </form>
