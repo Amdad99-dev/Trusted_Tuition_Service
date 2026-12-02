@@ -53,7 +53,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       res.render('request/new', { values: {}, errors: {}, currentUrl: '/request' });
     },
 
-    async requestSubmit(req, res) {
+        async requestSubmit(req, res) {
       const v = validateGuardianRequest(req.body);
       if (v.isBot) return res.redirect(303, '/request/success');
       if (!v.ok) return res.status(422).render('request/new', { values: v.values, errors: v.errors, currentUrl: '/request' });
@@ -63,6 +63,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       });
       if (dup) return res.redirect(303, `/request/success?code=${dup.code}`);
 
+      // ডাটাবেজে সেভ হচ্ছে (v.data এর ভেতর এখন tutorDepartment সহ সব ফিল্ড আছে)
       const created = await tuitions.create(v.data, { publish: config.autoPublish });
 
       const adminPhone = '8801575866309';
@@ -72,19 +73,27 @@ function createPublicController({ tuitions, applications, config, notifier = sil
         `মোবাইল: ${v.data.guardianPhone}`,
         `শ্রেণি: ${optionLabel('classLevels', v.data.classLevel, 'bn')}`,
         `বিষয়: ${v.data.subject}`,
+        v.data.tutorDepartment ? `পছন্দের ডিপার্টমেন্ট: ${v.data.tutorDepartment}` : '', // 👈 টেলিগ্রাম মেসেজে ডিপার্টমেন্ট দেখাবে
         `এলাকা: ${placeEn(v.data)}`,
         ...tuitionDetailLines(v.data, { withAddress: true })
-      ];
+      ].filter(Boolean);
+
       const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(msgLines.join('\n'))}`;
 
       safely(() => notifier.guardianRequested({
-        code: created.code, subject: v.data.subject, classLabel: optionLabel('classLevels', v.data.classLevel, 'en'),
-        areaLabel: placeEn(v.data), guardianName: v.data.guardianName, guardianPhone: v.data.guardianPhone,
+        code: created.code, 
+        subject: v.data.subject, 
+        classLevel: optionLabel('classLevels', v.data.classLevel, 'en'),
+        areaLabel: placeEn(v.data), 
+        guardianName: v.data.guardianName, 
+        guardianPhone: v.data.guardianPhone,
+        tutorDepartment: v.data.tutorDepartment, // 👈 নোটিফায়ার সার্ভিসের জন্যও পাস করে দেওয়া হলো
         extraLines: tuitionDetailLines(v.data, { withAddress: Boolean(config.notify && config.notify.includePhone) }),
       }));
 
       return res.redirect(303, `/request/success?code=${created.code}&wa=${encodeURIComponent(waUrl)}`);
     },
+
 
     requestSuccess(req, res) {
       res.render('request/success', {
@@ -118,17 +127,20 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       const newCodes = [];
       for (const code of v.codes) {
         const t = openByCode.get(code);
+        // এখানে সরাসরি v.data পাস করা হচ্ছে যাতে টিউটরের ডিপার্টমেন্টসহ সব ডেটা ডাটাবেজে সেভ হয়
         const r = await applications.create({ tuition: t._id, tuitionCode: code, ...v.data });
         if (r.ok) { done += 1; newCodes.push(code); } else dup += 1;
       }
 
       const adminPhone = '8801575866309';
       const targetCodes = newCodes.length ? newCodes.join(', ') : v.codes.join(', ');
+      
       const msgLines = [
         `*নতুন টিউটর আবেদন (টিউশন ID: ${targetCodes})*`,
         `নাম: ${v.data.tutorName}`,
         `মোবাইল: ${v.data.tutorPhone}`,
         `বিশ্ববিদ্যালয়/কলেজ: ${v.data.university}`,
+        `ডিপার্টমেন্ট: ${v.data.department}`,
         ...applicationDetailLines(v.data)
       ];
       const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(msgLines.join('\n'))}`;
@@ -136,6 +148,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       if (newCodes.length) {
         safely(() => notifier.tutorApplied({
           codes: newCodes, tutorName: v.data.tutorName, tutorPhone: v.data.tutorPhone, university: v.data.university,
+          department: v.data.department,
           extraLines: applicationDetailLines(v.data),
         }));
       }
@@ -162,4 +175,3 @@ function createPublicController({ tuitions, applications, config, notifier = sil
 }
 
 module.exports = { createPublicController, parseCode };
-

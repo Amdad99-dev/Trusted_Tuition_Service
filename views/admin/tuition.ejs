@@ -23,7 +23,7 @@
           <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম, Trusted Tuition Service থেকে বলছি। আপনার টিউশন আইডি ' + tuition.code + ' সম্পর্কে কথা বলতে চাচ্ছিলাম।') %>" target="_blank" class="btn btn-sm btn-primary">
             💬 Chat with Guardian
           </a>
-          <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম অভিভাবক, আপনার টিউশনের জন্য সিলেক্টেড টিউটরের বিস্তারিত তথ্য নিচে দেওয়া হলো:\n\n📌 টিউশন আইডি: ' + tuition.code + '\n📚 বিষয়: ' + tuition.subject + '\n\n👨‍🎓 টিউটরের তথ্য:\n• নাম: ' + selectedApp.tutorName + '\n• মোবাইল: ' + selectedApp.tutorPhone + '\n• বিশ্ববিদ্যালয়/কলেজ: ' + selectedApp.university + '\n• SSC: ' + selectedApp.sscSchool + ' (GPA: ' + selectedApp.sscResult + ')\n• HSC: ' + selectedApp.hscCollege + ' (GPA: ' + selectedApp.hscResult + ')\n• অভিজ্ঞতা: ' + selectedApp.experience) %>" target="_blank" class="btn btn-sm btn-ghost">
+          <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম অভিভাবক, আপনার টিউশনের জন্য সিলেক্টেড টিউটরের বিস্তারিত তথ্য নিচে দেওয়া হলো:\n\n📌 টিউশন আইডি: ' + tuition.code + '\n📚 বিষয়: ' + tuition.subject + (tuition.tutorDepartment ? '\n🎓 পছন্দের ডিপার্টমেন্ট: ' + tuition.tutorDepartment : '') + '\n\n👨‍🎓 টিউটরের তথ্য:\n• নাম: ' + selectedApp.tutorName + '\n• মোবাইল: ' + selectedApp.tutorPhone + '\n• বিশ্ববিদ্যালয়/কলেজ: ' + selectedApp.university + '\n• ডিপার্টমেন্ট: ' + (selectedApp.department || 'N/A') + '\n• SSC: ' + selectedApp.sscSchool + ' (GPA: ' + selectedApp.sscResult + ')\n• HSC: ' + selectedApp.hscCollege + ' (GPA: ' + selectedApp.hscResult + ')\n• অভিজ্ঞতা: ' + selectedApp.experience) %>" target="_blank" class="btn btn-sm btn-ghost">
             📤 Send Tutor Full Details to Guardian
           </a>
         </div>
@@ -40,6 +40,10 @@
     </div>
 
     <dl class="detail-grid">
+      <div><dt>Subject</dt><dd><%= tuition.subject %></dd></div>
+      <% if (tuition.tutorDepartment) { %>
+        <div><dt>Preferred Tutor Department</dt><dd><%= tuition.tutorDepartment %></dd></div>
+      <% } %>
       <div><dt>Class</dt><dd><%= opt('classLevels', tuition.classLevel) %></dd></div>
       <div><dt>Medium</dt><dd><%= opt('mediums', tuition.medium) %></dd></div>
       <div><dt>School / College</dt><dd><%= tuition.institution || '—' %></dd></div>
@@ -77,6 +81,22 @@
     <h2>Tutor applications (<%= apps.length %>)</h2>
     <% if (!apps.length) { %><p class="muted">No tutor has applied yet.</p><% } %>
     <% apps.forEach(function (a) { %>
+    
+    <% 
+      const confirmWaText = [
+        `অভিনন্দন ${a.tutorName}! আপনার টিউশন আবেদনটি কনফার্ম করা হয়েছে।`,
+        ``,
+        `🆔 টিউশন আইডি: ${tuition.code}`,
+        `📚 বিষয়: ${tuition.subject}`,
+        tuition.tutorDepartment ? `🎓 পছন্দের ডিপার্টমেন্ট: ${tuition.tutorDepartment}` : '',
+        `💰 বেতন: ${tuition.salary} TK`,
+        `📍 লোকেশন: ${place(tuition)}`,
+        ``,
+        `👤 অভিভাবকের নাম: ${tuition.guardianName}`,
+        `📞 অভিভাবকের মোবাইল: ${tuition.guardianPhone}`
+      ].filter(line => line !== null && line !== undefined && line !== '').join('\n');
+    %>
+
     <div class="app-card">
       <div class="card-top"><strong><%= a.tutorName %></strong><span class="status status-app-<%= a.status %>"><%= a.status %></span></div>
       
@@ -89,13 +109,14 @@
         <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম ' + a.tutorName + ', Trusted Tuition Service থেকে বলছি। আপনার টিউশন আবেদন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-xs btn-primary">
           💬 Chat with Tutor
         </a>
-        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('অভিনন্দন ' + a.tutorName + '! আপনার টিউশন আবেদনটি কনফার্ম করা হয়েছে।\n\n📌 টিউশন আইডি: ' + tuition.code + ' \n📚 বিষয়: ' + tuition.subject + '\n💰 বেতন: ' + tuition.salary + ' TK\n📍 লোকেশন: ' + place(tuition) + '\n\n👤 অভিভাবকের নাম: ' + tuition.guardianName + '\n📞 অভিভাবকের মোবাইল: ' + tuition.guardianPhone + '\n🏠 ঠিকানা: ' + (tuition.address || 'আলোচনা সাপেক্ষে')) %>" target="_blank" class="btn btn-xs btn-ghost">
+        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent(confirmWaText) %>" target="_blank" class="btn btn-xs btn-ghost">
           📤 Send Tuition & Guardian Details to Tutor
         </a>
       </div>
 
       <dl class="app-facts">
         <div><dt>College / University</dt><dd><%= a.university %></dd></div>
+        <div><dt>Department</dt><dd><%= a.department || '—' %></dd></div>
         <div><dt>SSC school</dt><dd><%= a.sscSchool %> <span class="muted">· result: <strong><%= a.sscResult %></strong></span></dd></div>
         <div><dt>HSC college</dt><dd><%= a.hscCollege %> <span class="muted">· result: <strong><%= a.hscResult %></strong></span></dd></div>
         <div><dt>Experience</dt><dd class="prewrap"><%= a.experience %></dd></div>

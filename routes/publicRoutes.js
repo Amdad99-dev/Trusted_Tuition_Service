@@ -2,6 +2,7 @@
 const express = require('express');
 const { safeNext } = require('../utils/text');
 const { SUPPORTED } = require('../i18n');
+const { INSTITUTIONS } = require('../utils/institutions'); // ১. এখানে institutions ইমপোর্ট করা হলো
 
 function createPublicRouter({ controller, db, formLimiter, pageCache = (req, res, next) => next() }) {
   const router = express.Router();
@@ -24,11 +25,19 @@ function createPublicRouter({ controller, db, formLimiter, pageCache = (req, res
   router.get('/tuitions/create', (req, res) => res.redirect(301, '/request')); // old link
   router.get('/tuitions/:code', db, pageCache, controller.details);
 
-  router.get('/request', controller.requestForm);
+  // ২. রিকোয়েস্ট ফর্মে institutions অবজেক্ট পাস করার ব্যবস্থা
+  router.get('/request', (req, res, next) => {
+    req.institutions = INSTITUTIONS;
+    return controller.requestForm(req, res, next);
+  });
   router.post('/request', db, formLimiter, controller.requestSubmit);
   router.get('/request/success', controller.requestSuccess);
 
-  router.get('/apply', controller.tutorForm);
+  // ৩. টিউটর এপ্লাই ফর্মে institutions অবজেক্ট পাস করার ব্যবস্থা
+  router.get('/apply', (req, res, next) => {
+    req.institutions = INSTITUTIONS;
+    return controller.tutorForm(req, res, next);
+  });
   router.post('/apply', db, formLimiter, controller.tutorSubmit);
   router.get('/apply/success', controller.tutorSuccess);
 
@@ -36,4 +45,3 @@ function createPublicRouter({ controller, db, formLimiter, pageCache = (req, res
 }
 
 module.exports = { createPublicRouter };
-

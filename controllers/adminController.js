@@ -134,13 +134,17 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       const place = tuition.area === 'Other' && tuition.areaOther ? tuition.areaOther : optionLabel('areas', tuition.area, 'en');
       let result;
       try {
-        result = await notifier.sendAcceptSms({
-        phone: app.tutorPhone,
-        code: tuition.code,
-        guardianName: tuition.guardianName,
-        guardianPhone: tuition.guardianPhone,
-        location: [place, tuition.address].filter(Boolean).join(', '),
+             result = await notifier.sendAcceptSms({
+          phone: app.tutorPhone,
+          code: tuition.code,
+          guardianName: tuition.guardianName,
+          guardianPhone: tuition.guardianPhone,
+          location: [
+            place,
+            tuition.tutorDepartment ? `🎓 Dept: ${tuition.tutorDepartment}` : ''
+          ].filter(Boolean).join(' | '),
         });
+
       } catch (e) {
         result = { ok: false, error: 'SMS error' };
       }

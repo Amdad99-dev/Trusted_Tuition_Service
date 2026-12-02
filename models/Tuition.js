@@ -25,6 +25,7 @@ const tuitionSchema = new mongoose.Schema(
 
     // ---------- PUBLIC ----------
     subject: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
+    tutorDepartment: { type: String, trim: true, maxlength: 80, default: '' }, // অভিভাবকের পছন্দের ডিপার্টমেন্ট এখানে যোগ করা হলো
     classLevel: { type: String, required: true, enum: O.CLASS_LEVEL_VALUES },
     medium: { type: String, required: true, enum: O.MEDIUM_VALUES },
     institution: { type: String, trim: true, maxlength: 120, default: '' },
@@ -63,7 +64,7 @@ tuitionSchema.index({ guardianPhoneHash: 1, createdAt: -1 });
 
 /** The ONLY fields public pages may read (an allow-list, not a block-list). */
 tuitionSchema.statics.PUBLIC_FIELDS =
-  'code guardianName subject classLevel medium institution studentGender tutorGender area areaOther daysPerWeek preferredTime salary details status createdAt';
+  'code guardianName subject tutorDepartment classLevel medium institution studentGender tutorGender area areaOther daysPerWeek preferredTime salary details status createdAt';
 tuitionSchema.statics.PRIVATE_FIELDS = '+guardianPhoneEnc +guardianPhoneHash +addressEnc';
 
 // Separate collection name: old test data in the previous "tuitions" collection can never clash.

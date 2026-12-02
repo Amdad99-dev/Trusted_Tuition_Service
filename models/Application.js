@@ -15,6 +15,7 @@ const applicationSchema = new mongoose.Schema(
     tutorPhoneEnc: { type: String, required: true, select: false },
     tutorPhoneHash: { type: String, required: true, select: false },
     university: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 }, // college / university
+    department: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 }, // <-- নতুন ডিপার্টমেন্ট ফিল্ড যুক্ত করা হলো
     sscSchool: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
     sscResult: { type: String, required: true, trim: true, maxlength: 30 },
     hscCollege: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
@@ -31,6 +32,7 @@ const applicationSchema = new mongoose.Schema(
   },
   { timestamps: true, toJSON: { transform(doc, ret) { delete ret.tutorPhoneEnc; delete ret.tutorPhoneHash; return ret; } } }
 );
+
 
 // One application per phone number per tuition (the database enforces this, even for double-clicks).
 

@@ -6,7 +6,6 @@ const O = require('./options');
 const err = (key, params = {}) => ({ key, params });
 const isChecked = (v) => ['on', '1', 'true', 'yes'].includes(String(v || '').toLowerCase());
 
-/** "5,000" / "৫০০০" / " 5000 " -> 5000 ; anything else -> NaN */
 function parseWholeNumber(raw) {
   const s = toAsciiDigits(raw).replace(/[,\s]/g, '');
   return /^\d{1,9}$/.test(s) ? Number(s) : NaN;
@@ -29,7 +28,7 @@ function choice(errors, field, value, allowed, { required = true } = {}) {
   }
 }
 
-/** Guardian "request a tutor" form. Only whitelisted fields are ever read from the body. */
+/** Guardian "request a tutor" form */
 function validateGuardianRequest(body) {
   const b = body && typeof body === 'object' ? body : {};
   const errors = {};
@@ -37,6 +36,7 @@ function validateGuardianRequest(body) {
     guardianName: cleanLine(b.guardianName),
     guardianPhone: cleanLine(b.guardianPhone),
     subject: cleanLine(b.subject),
+    tutorDepartment: cleanLine(b.tutorDepartment), // অভিভাবকের পছন্দের ডিপার্টমেন্ট
     classLevel: cleanLine(b.classLevel),
     medium: cleanLine(b.medium),
     institution: cleanLine(b.institution),
@@ -57,13 +57,13 @@ function validateGuardianRequest(body) {
   if (!values.guardianPhone) errors.guardianPhone = err('err.required');
   else if (!phone) errors.guardianPhone = err('err.phone');
   text(errors, 'subject', values.subject, { required: true, min: 2, max: 100 });
+  text(errors, 'tutorDepartment', values.tutorDepartment, { max: 80 });
   choice(errors, 'classLevel', values.classLevel, O.CLASS_LEVEL_VALUES);
   choice(errors, 'medium', values.medium, O.MEDIUM_VALUES);
   text(errors, 'institution', values.institution, { max: 120 });
   choice(errors, 'studentGender', values.studentGender, O.STUDENT_GENDER_VALUES);
   choice(errors, 'tutorGender', values.tutorGender, O.TUTOR_GENDER_VALUES);
   choice(errors, 'area', values.area, O.AREA_VALUES);
-  // Anyone can pick "Other" and write any place; for a listed area the typed text is ignored.
   if (values.area === 'Other') text(errors, 'areaOther', values.areaOther, { required: true, min: 2, max: 80 });
   text(errors, 'address', values.address, { max: 150 });
 
@@ -86,13 +86,14 @@ function validateGuardianRequest(body) {
   return {
     ok,
     errors,
-    values, // what the user typed (to refill the form)
-    isBot: cleanLine(b.website) !== '', // hidden honeypot field: humans leave it empty
+    values,
+    isBot: cleanLine(b.website) !== '',
     data: ok
       ? {
           guardianName: values.guardianName,
           guardianPhone: phone,
           subject: values.subject,
+          tutorDepartment: values.tutorDepartment, // 👈 ডাটাবেজে সেভ হওয়ার জন্য এখানে পাস করা হলো
           classLevel: values.classLevel,
           medium: values.medium,
           institution: values.institution,
@@ -110,7 +111,6 @@ function validateGuardianRequest(body) {
   };
 }
 
-/** "1001, 1005" / "১০০১ ১০০৫" -> [1001, 1005] (unique, in order). Returns { codes, error }. */
 function parseTuitionCodes(raw) {
   const cleaned = toAsciiDigits(raw);
   if (!cleaned) return { codes: [], error: err('err.required') };
@@ -123,13 +123,14 @@ function parseTuitionCodes(raw) {
 }
 const MAX_CODES = 5;
 
-/** Tutor application form (one form can pick several tuition IDs). */
+/** Tutor application form */
 function validateTutorApplication(body) {
   const b = body && typeof body === 'object' ? body : {};
   const errors = {};
   const values = {
     tutorName: cleanLine(b.tutorName),
     university: cleanLine(b.university),
+    department: cleanLine(b.department), // টিউটরের ডিপার্টমেন্ট
     tutorPhone: cleanLine(b.tutorPhone),
     sscSchool: cleanLine(b.sscSchool),
     sscResult: cleanLine(b.sscResult),
@@ -141,6 +142,7 @@ function validateTutorApplication(body) {
 
   text(errors, 'tutorName', values.tutorName, { required: true, min: 2, max: 80 });
   text(errors, 'university', values.university, { required: true, min: 2, max: 150 });
+  text(errors, 'department', values.department, { required: true, min: 2, max: 100 });
   const phone = normalizeBdMobile(values.tutorPhone);
   if (!values.tutorPhone) errors.tutorPhone = err('err.required');
   else if (!phone) errors.tutorPhone = err('err.phone');
@@ -164,6 +166,7 @@ function validateTutorApplication(body) {
           tutorName: values.tutorName,
           tutorPhone: phone,
           university: values.university,
+          department: values.department, // টিউটরের ডিপার্টমেন্ট ডাটাবেজে সেভ হওয়ার জন্য পাস করা হলো
           sscSchool: values.sscSchool,
           sscResult: values.sscResult,
           hscCollege: values.hscCollege,

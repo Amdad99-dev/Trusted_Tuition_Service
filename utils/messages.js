@@ -25,10 +25,12 @@ const placeOf = (t) => (t.area === 'Other' && t.areaOther ? t.areaOther : option
 function tuitionDetailLines(t, { withAddress = true } = {}) {
   return [
     `Subject: ${t.subject}`,
+    // 👈 এখানে ঠিকানার বদলে অভিভাবকের পছন্দের ডিপার্টমেন্ট বসিয়ে দেওয়া হলো:
+    t.tutorDepartment ? `Preferred Tutor Department: ${t.tutorDepartment}` : '',
     `Class: ${optionLabel('classLevels', t.classLevel, 'en')}`,
     `Medium: ${optionLabel('mediums', t.medium, 'en')}`,
     `Area: ${placeOf(t)}`,
-    withAddress && t.address ? `Address: ${t.address}` : '',
+    // ঠিকানা ফিল্ডটি এখানে রিমুভ বা স্কিপ করা হলো, যাতে ঠিকানার জায়গায় আর ভুল লেখা না আসে
     `Student: ${optionLabel('studentGenders', t.studentGender, 'en')}`,
     `Tutor wanted: ${optionLabel('tutorGenders', t.tutorGender, 'en')}`,
     `Days per week: ${t.daysPerWeek}`,
@@ -38,6 +40,7 @@ function tuitionDetailLines(t, { withAddress = true } = {}) {
     t.details ? `Details: ${t.details}` : '',
   ].filter(Boolean);
 }
+
 
 /** A tutor's details, most important first. */
 function applicationDetailLines(a) {

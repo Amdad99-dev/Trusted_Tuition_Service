@@ -16,41 +16,44 @@
     <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', bilingual: true, type: 'tel', required: true, maxlength: 20, inputmode: 'tel', autocomplete: 'tel', hint: 'hint.phone', digitsOnly: true } }) %>
     <%- include('../partials/field', { f: { name: 'university', label: 'tutor.university', bilingual: true, required: true, maxlength: 150, placeholder: 'tutor.universityPh', list: 'inst-higher', hint: 'hint.institution', wide: true } }) %>
 
-    <!-- টিউটরের নিজের ডিপার্টমেন্ট সিলেক্ট করার ড্রপডাউন -->
-    <div class="field field-wide">
-      <label class="label" for="f-tutorDepartment">Your Department / আপনার ডিপার্টমেন্ট বা বিভাগ <span class="req">*</span></label>
-      <select class="input form-select" id="f-tutorDepartment" name="tutorDepartment" required>
-        <option value="" disabled <%= !values.tutorDepartment ? 'selected' : '' %>>ডিপার্টমেন্ট সিলেক্ট করুন / Select Department...</option>
-        <option value="physics" <%= values.tutorDepartment === 'physics' ? 'selected' : '' %>>পদার্থবিজ্ঞান বিভাগ (Physics)</option>
-        <option value="math" <%= values.tutorDepartment === 'math' ? 'selected' : '' %>>গণিত বিভাগ (Mathematics)</option>
-        <option value="cse" <%= values.tutorDepartment === 'cse' ? 'selected' : '' %>>কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং (CSE)</option>
-        <option value="english" <%= values.tutorDepartment === 'english' ? 'selected' : '' %>>ইংরেজি বিভাগ (English)</option>
-        <option value="accounting" <%= values.tutorDepartment === 'accounting' ? 'selected' : '' %>>হিসাববিজ্ঞান বিভাগ (Accounting)</option>
-        <option value="eee" <%= values.tutorDepartment === 'eee' ? 'selected' : '' %>>ইলেকট্রিক্যাল অ্যান্ড ইলেকট্রনিক ইঞ্জিনিয়ারিং (EEE)</option>
-        <option value="civil" <%= values.tutorDepartment === 'civil' ? 'selected' : '' %>>সিভিল ইঞ্জিনিয়ারিং (Civil Engineering)</option>
-        <option value="mechanical" <%= values.tutorDepartment === 'mechanical' ? 'selected' : '' %>>মেকানিক্যাল ইঞ্জিনিয়ারিং (Mechanical Engineering)</option>
-        <option value="chemistry" <%= values.tutorDepartment === 'chemistry' ? 'selected' : '' %>>রসায়ন বিভাগ (Chemistry)</option>
-        <option value="statistics" <%= values.tutorDepartment === 'statistics' ? 'selected' : '' %>>পরিসংখ্যান বিভাগ (Statistics)</option>
-        <option value="biology" <%= values.tutorDepartment === 'biology' ? 'selected' : '' %>>উদ্ভিদবিদ্যা / প্রাণিবিদ্যা / জীববিজ্ঞান (Biology)</option>
-        <option value="bangla" <%= values.tutorDepartment === 'bangla' ? 'selected' : '' %>>বাংলা বিভাগ (Bangla)</option>
-        <option value="economics" <%= values.tutorDepartment === 'economics' ? 'selected' : '' %>>অর্থনীতি বিভাগ (Economics)</option>
-        <option value="political-science" <%= values.tutorDepartment === 'political-science' ? 'selected' : '' %>>রাষ্ট্রবিজ্ঞান বিভাগ (Political Science)</option>
-        <option value="sociology" <%= values.tutorDepartment === 'sociology' ? 'selected' : '' %>>সমাজবিজ্ঞান বিভাগ (Sociology)</option>
-        <option value="history" <%= values.tutorDepartment === 'history' ? 'selected' : '' %>>ইতিহাস বিভাগ (History)</option>
-        <option value="islamic-history" <%= values.tutorDepartment === 'islamic-history' ? 'selected' : '' %>>ইসলামের ইতিহাস ও সংস্কৃতি (Islamic History)</option>
-        <option value="philosophy" <%= values.tutorDepartment === 'philosophy' ? 'selected' : '' %>>দর্শন বিভাগ (Philosophy)</option>
-        <option value="finance" <%= values.tutorDepartment === 'finance' ? 'selected' : '' %>>ফিন্যান্স ও ব্যাংকিং (Finance & Banking)</option>
-        <option value="management" <%= values.tutorDepartment === 'management' ? 'selected' : '' %>>ব্যবস্থাপনা বিভাগ (Management)</option>
-        <option value="marketing" <%= values.tutorDepartment === 'marketing' ? 'selected' : '' %>>মার্কেটিং বিভাগ (Marketing)</option>
-        <option value="bba" <%= values.tutorDepartment === 'bba' ? 'selected' : '' %>>বিবিএ (BBA)</option>
-        <option value="llb" <%= values.tutorDepartment === 'llb' ? 'selected' : '' %>>আইন বিভাগ (Law / LLB)</option>
-        <option value="medical" <%= values.tutorDepartment === 'medical' ? 'selected' : '' %>>মেডিকেল / এমবিবিএস / ডেন্টাল (Medical)</option>
-        <option value="pharmacy" <%= values.tutorDepartment === 'pharmacy' ? 'selected' : '' %>>ফার্মেসি বিভাগ (Pharmacy)</option>
-        <option value="agriculture" <%= values.tutorDepartment === 'agriculture' ? 'selected' : '' %>>কৃষি বিজ্ঞান (Agriculture)</option>
-        <option value="islamic-studies" <%= values.tutorDepartment === 'islamic-studies' ? 'selected' : '' %>>ইসলামিক স্টাডিজ / আরবি (Islamic Studies)</option>
-        <option value="ict" <%= values.tutorDepartment === 'ict' ? 'selected' : '' %>>আইসিটি (ICT)</option>
-        <option value="other" <%= values.tutorDepartment === 'other' ? 'selected' : '' %>>অন্যান্য ডিপার্টমেন্ট (Other)</option>
+    <!-- টিউটরের নিজের ডিপার্টমেন্ট সিলেক্ট করার ড্রপডাউন (name="department" করা হয়েছে) -->
+    <div class="field field-wide <%= errors.department ? 'has-error' : '' %>">
+      <label class="label" for="f-department">Your Department / আপনার ডিপার্টমেন্ট বা বিভাগ <span class="req">*</span></label>
+      <select class="input form-select" id="f-department" name="department" required>
+        <option value="" disabled <%= !values.department ? 'selected' : '' %>>ডিপার্টমেন্ট সিলেক্ট করুন / Select Department...</option>
+        <option value="Physics" <%= values.department === 'Physics' ? 'selected' : '' %>>পদার্থবিজ্ঞান বিভাগ (Physics)</option>
+        <option value="Mathematics" <%= values.department === 'Mathematics' ? 'selected' : '' %>>গণিত বিভাগ (Mathematics)</option>
+        <option value="CSE" <%= values.department === 'CSE' ? 'selected' : '' %>>কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং (CSE)</option>
+        <option value="English" <%= values.department === 'English' ? 'selected' : '' %>>ইংরেজি বিভাগ (English)</option>
+        <option value="Accounting" <%= values.department === 'Accounting' ? 'selected' : '' %>>হিসাববিজ্ঞান বিভাগ (Accounting)</option>
+        <option value="EEE" <%= values.department === 'EEE' ? 'selected' : '' %>>ইলেকট্রিক্যাল অ্যান্ড ইলেকট্রনিক ইঞ্জিনিয়ারিং (EEE)</option>
+        <option value="Civil Engineering" <%= values.department === 'Civil Engineering' ? 'selected' : '' %>>সিভিল ইঞ্জিনিয়ারিং (Civil Engineering)</option>
+        <option value="Mechanical Engineering" <%= values.department === 'Mechanical Engineering' ? 'selected' : '' %>>মেকানিক্যাল ইঞ্জিনিয়ারিং (Mechanical Engineering)</option>
+        <option value="Chemistry" <%= values.department === 'Chemistry' ? 'selected' : '' %>>রসায়ন বিভাগ (Chemistry)</option>
+        <option value="Statistics" <%= values.department === 'Statistics' ? 'selected' : '' %>>পরিসংখ্যান বিভাগ (Statistics)</option>
+        <option value="Biology" <%= values.department === 'Biology' ? 'selected' : '' %>>উদ্ভিদবিদ্যা / প্রাণিবিদ্যা / জীববিজ্ঞান (Biology)</option>
+        <option value="Bangla" <%= values.department === 'Bangla' ? 'selected' : '' %>>বাংলা বিভাগ (Bangla)</option>
+        <option value="Economics" <%= values.department === 'Economics' ? 'selected' : '' %>>অর্থনীতি বিভাগ (Economics)</option>
+        <option value="Political Science" <%= values.department === 'Political Science' ? 'selected' : '' %>>রাষ্ট্রবিজ্ঞান বিভাগ (Political Science)</option>
+        <option value="Sociology" <%= values.department === 'Sociology' ? 'selected' : '' %>>সমাজবিজ্ঞান বিভাগ (Sociology)</option>
+        <option value="History" <%= values.department === 'History' ? 'selected' : '' %>>ইতিহাস বিভাগ (History)</option>
+        <option value="Islamic History" <%= values.department === 'Islamic History' ? 'selected' : '' %>>ইসলামের ইতিহাস ও সংস্কৃতি (Islamic History)</option>
+        <option value="Philosophy" <%= values.department === 'Philosophy' ? 'selected' : '' %>>দর্শন বিভাগ (Philosophy)</option>
+        <option value="Finance & Banking" <%= values.department === 'Finance & Banking' ? 'selected' : '' %>>ফিন্যান্স ও ব্যাংকিং (Finance & Banking)</option>
+        <option value="Management" <%= values.department === 'Management' ? 'selected' : '' %>>ব্যবস্থাপনা বিভাগ (Management)</option>
+        <option value="Marketing" <%= values.department === 'Marketing' ? 'selected' : '' %>>মার্কেটিং বিভাগ (Marketing)</option>
+        <option value="BBA" <%= values.department === 'BBA' ? 'selected' : '' %>>বিবিএ (BBA)</option>
+        <option value="Law / LLB" <%= values.department === 'Law / LLB' ? 'selected' : '' %>>আইন বিভাগ (Law / LLB)</option>
+        <option value="Medical" <%= values.department === 'Medical' ? 'selected' : '' %>>মেডিকেল / এমবিবিএস / ডেন্টাল (Medical)</option>
+        <option value="Pharmacy" <%= values.department === 'Pharmacy' ? 'selected' : '' %>>ফার্মেসি বিভাগ (Pharmacy)</option>
+        <option value="Agriculture" <%= values.department === 'Agriculture' ? 'selected' : '' %>>কৃষি বিজ্ঞান (Agriculture)</option>
+        <option value="Islamic Studies" <%= values.department === 'Islamic Studies' ? 'selected' : '' %>>ইসলামিক স্টাডিজ / আরবি (Islamic Studies)</option>
+        <option value="ICT" <%= values.department === 'ICT' ? 'selected' : '' %>>আইসিটি (ICT)</option>
+        <option value="Other" <%= values.department === 'Other' ? 'selected' : '' %>>অন্যান্য ডিপার্টমেন্ট (Other)</option>
       </select>
+      <% if (errors.department) { %>
+        <p class="field-error" role="alert"><%= t(errors.department.key, errors.department.params) %></p>
+      <% } %>
     </div>
 
     <h2 class="form-section field-wide"><%= t('tutor.sectionEdu') %></h2>
