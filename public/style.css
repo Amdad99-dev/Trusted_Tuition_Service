@@ -304,3 +304,8 @@ textarea.input { min-height: 110px; resize: vertical; }
 .wa-option { display: block; padding: 9px 12px; border-radius: 9px; font-size: .86rem; font-weight: 600; text-decoration: none; background: #138a4b; color: #fff; }
 .wa-option-alt { background: var(--brand-soft); color: var(--brand-dark); }
 .wa-option-off { background: #eef2f6; color: #5b6b7c; font-weight: 500; }
+
+/* Admin tuition page (these used to be inline styles, which the Content-Security-Policy blocks) */
+.phone-big { font-size: 1.15rem; font-weight: 700; margin: 5px 0; }
+.phone-mid { font-size: 1.05rem; font-weight: 700; margin: 5px 0; }
+.whatsapp-options { margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap; }

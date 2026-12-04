@@ -210,11 +210,9 @@ function createNotifier({
     /** A tutor applied (codes = only the NEW applications). Alerts the owner and confirms to the tutor. */
     tutorApplied({ codes, tutorName, tutorPhone, university, department, extraLines = [] }) {
       const list = codes.join(', ');
-      const uniText = department ? `${university} (${department})` : university;
-      const body = extraLines.length ? extraLines.join('\n') : uniText;
-      
+      const body = extraLines.length ? extraLines.join('\n') : university;
       background('tutor-owner', () => sendOwnerAlert('tutor', {
-        rich: `New tutor application\nTuition ID: ${list}\nTutor: ${tutorName}${n.includePhone ? `\nPhone: ${tutorPhone}` : ''}\nCollege / University: ${university}\nDepartment: ${department || 'N/A'}\n${body}\n${adminLink(codes[0])}`,
+        rich: `New tutor application\nTuition ID: ${list}\nTutor: ${tutorName}${n.includePhone ? `\nPhone: ${tutorPhone}` : ''}\n${department ? `Department: ${department}\n` : ''}${body}\n${adminLink(codes[0])}`,
         sms: ascii(`New tutor application for ID ${list}.${n.includePhone ? ` Tutor ${tutorPhone}.` : ''} Dept: ${department || 'N/A'}. ${adminLink(codes[0])}`),
       }));
       

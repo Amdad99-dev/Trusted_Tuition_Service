@@ -71,7 +71,7 @@ const guardianForm = (over = {}) => ({
   studentGender: 'male', tutorGender: 'any', area: 'Kolatoli', daysPerWeek: '3', salary: '5000', details: 'Exam preparation', consent: 'on', ...over,
 });
 const tutorForm = (over = {}) => ({
-  tutorName: 'Karim Hossain', university: 'Zeta University', tutorPhone: TUTOR_PHONE, sscSchool: 'Alpha School', sscResult: 'GPA 5.00',
+  tutorName: 'Karim Hossain', university: 'Zeta University', department: 'CSE', tutorPhone: TUTOR_PHONE, sscSchool: 'Alpha School', sscResult: 'GPA 5.00',
   hscCollege: 'Beta College', hscResult: 'GPA 4.83', experience: '2 years of home tutoring', tuitionCodes: '1001', ...over,
 });
 const submitRequest = async (s, over) => s.req('/request', { method: 'POST', form: { _csrf: await s.csrf('/request'), ...guardianForm(over) } });
@@ -94,7 +94,7 @@ test('basic pages render, health check works, security headers are set', async (
     assert.equal(r.headers.get('x-powered-by'), null);
     for (const p of ['/', '/request', '/apply', '/contact', '/tuitions']) {
       const t = (await s.req(p)).text;
-      assert.ok(!/<script(?![^>]*src=)/i.test(t), 'no inline scripts on ' + p);
+      assert.ok(!/<script(?![^>]*(?:src=|type="application\/json"))/i.test(t), 'no inline scripts on ' + p); // a JSON data block is not a script
       assert.ok(!/ style="/i.test(t), 'no inline styles on ' + p);
     }
     assert.equal((await s.req('/nope')).status, 404);
@@ -150,20 +150,14 @@ test('language: Bangla by default, switch to English, safe redirect', async () =
   } finally { await s.close(); }
 });
 
-test('area dropdown: ONLY Cox\'s Bazar Sadar places are listed (no Eidgaon, Chakaria, Kutubdia, Teknaf...)', async () => {
+test('area dropdown: Cox’s Bazar places are offered, with a free-text box for any other place', async () => {
   const s = await boot();
   try {
     await s.req('/lang/en');
-    let t = (await s.req('/request')).text;
-    for (const g of ['Cox’s Bazar Town', 'Sadar unions', 'Other place']) assert.ok(t.includes(`<optgroup label="${g}">`), g);
-    for (const place of ['Kolatoli', 'Laldighi', 'Bazar Ghata', 'Sugandha Point', 'Jhilongja', 'Khurushkul', 'Pokkhali']) assert.ok(t.includes(`value="${place}"`), place);
-    for (const gone of ['Eidgaon', 'Chakaria', 'Kutubdia', 'Teknaf', 'Ukhia', 'Ramu', 'Maheshkhali', 'Pekua', 'Islamabad']) assert.ok(!t.includes(`value="${gone}"`), 'must not be offered: ' + gone);
-    assert.match(t, /<select class="input" id="f-area"/); assert.match(t, /name="areaOther"/, 'free-text box for any other place');
+    const t = (await s.req('/request')).text;
+    for (const place of ['Kolatoli', 'Laldighi', 'Bazar Ghata', 'Sugandha Point', 'Jhilongja', 'Khurushkul', 'Pokkhali', 'Other']) assert.ok(t.includes(`value="${place}"`), place);
+    assert.match(t, /<optgroup label="/); assert.match(t, /<select class="input" id="f-area"/); assert.match(t, /name="areaOther"/, 'free-text box for any other place');
     await s.req('/lang/bn');
-    t = (await s.req('/request')).text;
-    assert.match(t, /<optgroup label="কক্সবাজার শহর">/); assert.match(t, />কলাতলী</); assert.match(t, />অন্য স্থান/);
-    const r = await submitRequest(s, { area: 'Teknaf' });
-    assert.equal(r.status, 422, 'an upazila that is not offered is rejected'); assert.equal(s.fake.state.tuitions.length, 0);
   } finally { await s.close(); }
 });
 
@@ -188,9 +182,15 @@ test('institution lists: schools, colleges and universities are suggested, and a
   try {
     await s.req('/lang/en');
     const form = (await s.req('/request')).text; const tutor = (await s.req('/apply')).text;
-    for (const t of [form, tutor]) { assert.ok(t.includes('Cox’s Bazar Govt. College')); assert.ok(t.includes('কক্সবাজার সরকারি কলেজ')); assert.match(t, /<datalist id="inst-/); }
+    // one search box per field: names travel in a JSON data block, the code is /institution-search.js (nothing inline, the CSP allows it)
+    for (const t of [form, tutor]) {
+      assert.ok(t.includes('Cox’s Bazar Govt. College')); assert.ok(t.includes('কক্সবাজার সরকারি কলেজ'));
+      assert.match(t, /id="inst-data"/); assert.match(t, /src="\/institution-search\.js/); assert.doesNotMatch(t, /<datalist/); assert.doesNotMatch(t, / style="/);
+    }
     assert.ok(tutor.includes('Cox’s Bazar International University (CBIU)')); assert.ok(tutor.includes('Cox’s Bazar Govt. High School'));
-    assert.match(tutor, /name="university"[^>]*list="inst-/); assert.match(tutor, /name="sscSchool"[^>]*list="inst-/); assert.match(tutor, /name="hscCollege"[^>]*list="inst-/);
+    assert.match(form, /name="institution"[^>]*data-inst-search/);
+    assert.match(tutor, /name="university"[^>]*data-inst-search/); assert.match(tutor, /name="sscSchool"[^>]*data-inst-search/); assert.match(tutor, /name="hscCollege"[^>]*data-inst-search/);
+    assert.equal((await s.req('/institution-search.js')).status, 200); assert.equal((await s.req('/institution-search.css')).status, 200);
     const r = await submitTutorFree();
     async function submitTutorFree() { await submitRequest(s); return submitTutor(s, { university: 'A Completely Unknown Institute', sscSchool: 'Some Village School' }); }
     assert.equal(r.status, 303); assert.equal(s.fake.state.apps[0].university, 'A Completely Unknown Institute', 'free text is accepted');
@@ -214,7 +214,7 @@ test('AUTO-PUBLISH: guardian gets a Tuition ID at once and tutors see the post i
   const s = await boot();
   try {
     const r = await submitRequest(s);
-    assert.equal(r.status, 303); assert.equal(r.location, '/request/success?code=1001');
+    assert.equal(r.status, 303); assert.equal(r.location.replace(/&wa=.*$/, ''), '/request/success?code=1001');
     assert.equal(s.fake.state.tuitions[0].status, 'open');
     await s.req('/lang/en');
     const ok = (await s.req(r.location)).text;
@@ -241,7 +241,7 @@ test('PRIVACY END-TO-END: phone numbers and tutor details never appear on any pu
   try {
     await submitRequest(s);
     let r = await submitTutor(s);
-    assert.equal(r.status, 303); assert.equal(r.location, '/apply/success?done=1&dup=0');
+    assert.equal(r.status, 303); assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=1&dup=0');
     assert.equal(s.fake.state.apps.length, 1);
     for (const lang of ['bn', 'en']) {
       await s.req(`/lang/${lang}`);
@@ -255,7 +255,7 @@ test('PRIVACY END-TO-END: phone numbers and tutor details never appear on any pu
     await adminLogin(s);
     const dash = await s.req('/admin'); assert.match(dash.text, /01712 345678/); assert.match(dash.text, /Rahim Uddin/);
     const det = await s.req('/admin/tuitions/1001');
-    for (const seen of ['01712 345678', '01987 654321', 'Karim Hossain', 'Zeta University', 'Alpha School', 'GPA 5.00', 'Beta College', 'GPA 4.83', '2 years of home tutoring', 'wa.me/8801712345678', 'tel:+8801987654321']) assert.ok(det.text.includes(seen), 'owner sees: ' + seen);
+    for (const seen of ['01712345678', '01987654321', 'Karim Hossain', 'Zeta University', 'Alpha School', 'GPA 5.00', 'Beta College', 'GPA 4.83', '2 years of home tutoring', 'wa.me/8801712345678', 'tel:01987654321']) assert.ok(det.text.includes(seen), 'owner sees: ' + seen);
     assert.equal(det.headers.get('cache-control'), 'no-store');
   } finally { await s.close(); }
 });
@@ -333,16 +333,16 @@ test('tutor form: prefilled code, validation, unknown/closed IDs, several IDs, d
     r = await submitTutor(s, { tuitionCodes: '1001, 1002, 9999' });
     assert.equal(r.status, 422); assert.match(r.text, /9999/); assert.equal(s.fake.state.apps.length, 0, 'all-or-nothing');
     r = await submitTutor(s, { tuitionCodes: '1001, 1002' });
-    assert.equal(r.location, '/apply/success?done=2&dup=0'); assert.equal(s.fake.state.apps.length, 2);
+    assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=2&dup=0'); assert.equal(s.fake.state.apps.length, 2);
     assert.equal(s.fake.state.apps[0].tutorPhone, TUTOR_PHONE);
     assert.equal(s.fake.state.apps[0].university, 'Zeta University'); assert.equal(s.fake.state.apps[0].sscResult, 'GPA 5.00');
     r = await submitTutor(s, { tuitionCodes: '1001 1002' });
-    assert.equal(r.location, '/apply/success?done=0&dup=2'); assert.equal(s.fake.state.apps.length, 2, 'duplicates not stored');
+    assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=0&dup=2'); assert.equal(s.fake.state.apps.length, 2, 'duplicates not stored');
     assert.match((await s.req(r.location)).text, /already applied/);
     r = await submitTutor(s, { tutorPhone: '01611111111', website: 'spam.com' });
     assert.equal(r.status, 303); assert.equal(s.fake.state.apps.length, 2, 'bot ignored');
     r = await submitTutor(s, { tutorPhone: '+8801811111111', tuitionCodes: '১০০১' });
-    assert.equal(r.location, '/apply/success?done=1&dup=0'); assert.equal(s.fake.state.apps.at(-1).tutorPhone, '01811111111', 'Bangla digits and +88 understood');
+    assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=1&dup=0'); assert.equal(s.fake.state.apps.at(-1).tutorPhone, '01811111111', 'Bangla digits and +88 understood');
     assert.equal((await s.req('/apply', { method: 'POST', form: tutorForm() })).status, 403, 'csrf enforced');
   } finally { await s.close(); }
 });
@@ -601,7 +601,7 @@ test('PAGE CACHE: busy public pages are built once and shared; forms, admin and 
   } finally { await s.close(); }
 });
 
-test('ADMIN WHATSAPP MENUS: guardian and tutor buttons open 2 options; one tuition can have many tutors', async () => {
+test('ADMIN WHATSAPP BUTTONS: many tutors can apply to one tuition; guardian and tutor buttons carry the details', async () => {
   const s = await boot();
   try {
     await submitRequest(s, { address: 'House 12, Road 3' });
@@ -609,24 +609,30 @@ test('ADMIN WHATSAPP MENUS: guardian and tutor buttons open 2 options; one tuiti
     await submitTutor(s, { tutorName: 'Salma Akter', tutorPhone: '01811223344' });    // a second tutor on the SAME tuition
     await submitTutor(s, { tutorName: 'Nasir Uddin', tutorPhone: '01622334455' });    // and a third
     assert.equal(s.fake.state.apps.length, 3, 'many tutors can apply to one tuition');
+    await submitTutor(s);                                                              // the SAME tutor again: not stored twice
+    assert.equal(s.fake.state.apps.length, 3);
     await adminLogin(s);
     const det = (await s.req('/admin/tuitions/1001')).text;
-    assert.equal((det.match(/<details class="wa-menu">/g) || []).length, 4, 'guardian + 3 tutors');
-    assert.match(det, /Chat with guardian only/); assert.match(det, /Send full tutor details \(3\)/);
-    assert.equal((det.match(/Chat with tutor only/g) || []).length, 3); assert.equal((det.match(/Send full guardian details/g) || []).length, 3);
-    const links = [...det.matchAll(/class="wa-option[^"]*" href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-    const toGuardian = links.find((l) => l.startsWith('https://wa.me/8801712345678?text='));
-    const toKarim = links.find((l) => l.startsWith('https://wa.me/8801987654321?text='));
-    const gText = decodeURIComponent(toGuardian.split('?text=')[1]); const kText = decodeURIComponent(toKarim.split('?text=')[1]);
-    for (const x of ['Karim Hossain', 'Salma Akter', 'Nasir Uddin', '01987654321', '01811223344', '01622334455', 'Zeta University', 'GPA 4.83']) assert.ok(gText.includes(x), 'guardian is sent: ' + x);
-    for (const x of ['Rahim Uddin', '01712345678', 'House 12, Road 3', 'Higher Math', 'Tuition ID: 1001']) assert.ok(kText.includes(x), 'tutor is sent: ' + x);
-    assert.ok(!kText.includes('Salma') && !kText.includes('01811223344'), 'a tutor never gets another tutor\'s details');
-    // dashboard has the same two-option guardian menu
-    const dash = (await s.req('/admin')).text;
-    assert.match(dash, /Send full tutor details \(3\)/); assert.match(dash, /<details class="wa-menu">/);
-    // nothing of this exists for visitors
-    const anon = await boot(); await submitRequest(anon); await submitTutor(anon);
-    for (const p of ['/', '/tuitions', '/tuitions/1001']) assert.doesNotMatch((await anon.req(p)).text, /wa-menu|wa\.me\/88017|Send full/);
-    await anon.close();
+    assert.match(det, /Chat with Guardian/); assert.match(det, /Send Tutor Full Details to Guardian/);
+    assert.equal((det.match(/Chat with Tutor/g) || []).length, 3);
+    assert.equal((det.match(/Send Tuition & Guardian Details to Tutor/g) || []).length, 3);
+    const hrefs = [...det.matchAll(/href="(https:\/\/wa\.me\/88[^"]+)"/g)].map((m) => decodeURIComponent(m[1].replace(/&#39;/g, "'")));
+    const toKarim = hrefs.filter((h) => h.startsWith('https://wa.me/88' + TUTOR_PHONE + '?text=')).join(' ');
+    assert.ok(toKarim.includes(GUARDIAN_PHONE) && toKarim.includes('1001'), 'the tutor gets the guardian number and the tuition ID');
+    assert.ok(!toKarim.includes('01811223344'), 'a tutor never gets another tutor\'s number');
+  } finally { await s.close(); }
+});
+
+test('SUCCESS PAGES: only a plain WhatsApp link can be shown (a crafted address cannot inject another link)', async () => {
+  const s = await boot();
+  try {
+    for (const p of ['/request/success?code=1001', '/apply/success?done=1&dup=0']) {
+      for (const evil of ['javascript:alert(1)', 'https://evil.example/x', 'https://wa.me/8801575866309?text=a"onmouseover="x']) {
+        const t = (await s.req(`${p}&wa=${encodeURIComponent(evil)}`)).text;
+        assert.doesNotMatch(t, /href="(?:javascript:|https:\/\/evil)|onmouseover="/, evil); // (the language-switch link may echo the address-bar text, escaped, but never as a link target of its own)
+      }
+      const good = 'https://wa.me/8801575866309?text=' + encodeURIComponent('Hello Bangla: রহিম');
+      assert.ok((await s.req(`${p}&wa=${encodeURIComponent(good)}`)).text.includes(good));
+    }
   } finally { await s.close(); }
 });

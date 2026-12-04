@@ -6,3 +6,6 @@ npm-debug.log*
 *.log
 .DS_Store
 backups/
+$Recycle.Bin/
+desktop.ini
+Thumbs.db

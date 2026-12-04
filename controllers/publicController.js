@@ -14,6 +14,8 @@ const oneOf = (v, allowed) => (typeof v === 'string' && allowed.includes(v) ? v 
 const shortText = (v, max = 60) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const smallInt = (v) => (/^\d{1,2}$/.test(String(v)) ? Number(v) : 0);
 
+// The address bar can be edited by anyone, so the success pages only accept a plain WhatsApp link.
+const safeWaUrl = (raw) => (/^https:\/\/wa\.me\/\d{8,15}\?text=[\w%.~*'()!-]{0,6000}$/.test(String(raw || '')) ? String(raw) : '');
 const safely = (fn) => { try { fn(); } catch (e) { console.warn('notify error ignored:', e && e.message); } };
 const placeEn = (d) => (d.area === 'Other' && d.areaOther ? d.areaOther : optionLabel('areas', d.area, 'en'));
 
@@ -83,7 +85,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       safely(() => notifier.guardianRequested({
         code: created.code, 
         subject: v.data.subject, 
-        classLevel: optionLabel('classLevels', v.data.classLevel, 'en'),
+        classLabel: optionLabel('classLevels', v.data.classLevel, 'en'),
         areaLabel: placeEn(v.data), 
         guardianName: v.data.guardianName, 
         guardianPhone: v.data.guardianPhone,
@@ -99,7 +101,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       res.render('request/success', {
         code: parseCode(req.query.code),
         live: config.autoPublish,
-        waUrl: req.query.wa || '',
+        waUrl: safeWaUrl(req.query.wa),
         noindex: true,
       });
     },
@@ -159,7 +161,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
       res.render('tutor/success', {
         done: smallInt(req.query.done),
         dup: smallInt(req.query.dup),
-        waUrl: req.query.wa || '',
+        waUrl: safeWaUrl(req.query.wa),
         noindex: true,
       });
     },

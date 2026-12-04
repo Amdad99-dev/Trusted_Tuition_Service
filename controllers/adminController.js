@@ -139,10 +139,7 @@ function createAdminController({ config, tuitions, applications, notifier = sile
           code: tuition.code,
           guardianName: tuition.guardianName,
           guardianPhone: tuition.guardianPhone,
-          location: [
-            place,
-            tuition.tutorDepartment ? `🎓 Dept: ${tuition.tutorDepartment}` : ''
-          ].filter(Boolean).join(' | '),
+          location: [place, tuition.address, tuition.tutorDepartment ? `Dept: ${tuition.tutorDepartment}` : ''].filter(Boolean).join(', '),
         });
 
       } catch (e) {

@@ -26,7 +26,7 @@ test('model: a valid tuition passes, status defaults to pending', () => {
   assert.equal(d.status, 'pending'); assert.equal(d.tutorGender, 'any'); assert.equal(d.areaOther, '');
 });
 test('model: bad data is rejected by the database layer too', () => {
-  for (const patch of [{ guardianPhoneEnc: undefined }, { guardianPhoneHash: undefined }, { salary: 10 }, { salary: 999999 }, { daysPerWeek: 8 }, { classLevel: 'x' }, { status: 'hacked' }, { code: undefined }, { subject: '' }, { area: 'Teknaf' }, { area: 'Mars' }]) {
+  for (const patch of [{ guardianPhoneEnc: undefined }, { guardianPhoneHash: undefined }, { salary: 10 }, { salary: 999999 }, { daysPerWeek: 8 }, { classLevel: 'x' }, { status: 'hacked' }, { code: undefined }, { subject: '' }, { area: 'Mars' }]) {
     assert.ok(new Tuition({ ...valid(), ...patch }).validateSync(), JSON.stringify(patch));
   }
   assert.equal(new Tuition({ ...valid(), area: 'Other', areaOther: 'Some road' }).validateSync(), undefined);
@@ -52,10 +52,10 @@ test('model: unique indexes protect against duplicate codes and duplicate applic
 test('model: application validation (tutor fields, encrypted phone)', () => {
   const ok = {
     tuition: new mongoose.Types.ObjectId(), tuitionCode: 1001, tutorName: 'Karim', tutorPhoneEnc: vault.encrypt('01912345678'), tutorPhoneHash: vault.hash('01912345678'),
-    university: 'CBIU', sscSchool: 'Town High', sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.8', experience: '2 years',
+    university: 'CBIU', department: 'CSE', sscSchool: 'Town High', sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.8', experience: '2 years',
   };
   assert.equal(new Application(ok).validateSync(), undefined);
-  for (const f of ['tutorPhoneEnc', 'tutorPhoneHash', 'university', 'sscSchool', 'sscResult', 'hscCollege', 'hscResult', 'experience']) assert.ok(new Application({ ...ok, [f]: '' }).validateSync(), f);
+  for (const f of ['tutorPhoneEnc', 'tutorPhoneHash', 'university', 'department', 'sscSchool', 'sscResult', 'hscCollege', 'hscResult', 'experience']) assert.ok(new Application({ ...ok, [f]: '' }).validateSync(), f);
   for (const f of ['tutorPhoneEnc', 'tutorPhoneHash']) assert.equal(Application.schema.path(f).options.select, false);
 });
 

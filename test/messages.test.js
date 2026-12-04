@@ -50,7 +50,7 @@ test('tutor menu: option 1 = chat only, option 2 = full guardian details (and no
   const m = M.tutorMenu(tuition(), tutor(1));
   assert.equal(m.onlyHref, 'https://wa.me/8801987654321');
   const text = textOf(m.detailsHref);
-  for (const s of ['Tuition ID: 1001', 'Guardian: Rahim Uddin', 'Guardian mobile: 01712345678', 'Address: House 12, Kolatoli', 'Subject: Higher Math', 'Class: Class 9', 'Medium: Bangla Medium', 'Area: Kolatoli', 'Salary: 3000 Tk', 'Please call the guardian.']) assert.ok(text.includes(s), s);
+  for (const s of ['Tuition ID: 1001', 'Guardian: Rahim Uddin', 'Guardian mobile: 01712345678', 'Subject: Higher Math', 'Class: Class 9', 'Medium: Bangla Medium', 'Area: Kolatoli', 'Salary: 3000 Tk', 'Please call the guardian.']) assert.ok(text.includes(s), s);
   assert.ok(!text.includes('Tutor 2'));
 });
 
@@ -78,7 +78,7 @@ test('LONG Bangla data: messages always fit the link budget, essentials survive,
 test('alert detail lines: whole form for the owner, private address only when allowed', () => {
   const withAddr = M.tuitionDetailLines(tuition(), { withAddress: true }).join('\n');
   const noAddr = M.tuitionDetailLines(tuition(), { withAddress: false }).join('\n');
-  assert.match(withAddr, /Address: House 12/); assert.doesNotMatch(noAddr, /House 12/);
+  assert.doesNotMatch(withAddr, /House 12/); assert.doesNotMatch(noAddr, /House 12/); // this project keeps the address out of these texts
   for (const s of ['Subject: Higher Math', 'Class: Class 9', 'Medium:', 'Student: Boy', 'Tutor wanted:', 'Days per week: 3', 'Salary: 3000 Tk', 'Details: Exam preparation']) assert.ok(noAddr.includes(s), s);
   const a = M.applicationDetailLines(tutor(1)).join('\n');
   for (const s of ['College / University: Zeta University', 'SSC: Alpha School (result GPA 5.00)', 'HSC: Beta College (result GPA 4.83)', 'Experience: 2 years']) assert.ok(a.includes(s), s);

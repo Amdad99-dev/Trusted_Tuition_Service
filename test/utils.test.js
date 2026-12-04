@@ -86,7 +86,7 @@ test('validation: each bad field gets its own error key', () => {
 });
 test('validation: unknown fields (status, code, _id) are never copied', () => {
   const v = validateGuardianRequest({ ...goodGuardian(), status: 'open', code: 1, _id: 'x', isAdmin: 'true' });
-  assert.deepEqual(Object.keys(v.data).sort(), ['address', 'area', 'areaOther', 'classLevel', 'daysPerWeek', 'details', 'guardianName', 'guardianPhone', 'institution', 'medium', 'preferredTime', 'salary', 'studentGender', 'subject', 'tutorGender']);
+  assert.deepEqual(Object.keys(v.data).sort(), ['address', 'area', 'areaOther', 'classLevel', 'daysPerWeek', 'details', 'guardianName', 'guardianPhone', 'institution', 'medium', 'preferredTime', 'salary', 'studentGender', 'subject', 'tutorDepartment', 'tutorGender']);
 });
 test('validation: NoSQL-injection style values become plain errors, not queries', () => {
   const v = validateGuardianRequest({ ...goodGuardian(), guardianPhone: { $ne: '' }, subject: ['a', 'b'] });
@@ -95,17 +95,17 @@ test('validation: NoSQL-injection style values become plain errors, not queries'
 });
 const goodTutor = () => ({
   tutorName: 'Karim Hossain', university: 'Cox Bazar International University', tutorPhone: '01912345678', sscSchool: 'Town High School',
-  sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.83', experience: '2 years', tuitionCodes: '1001, ১০০২',
+  department: 'CSE', sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.83', experience: '2 years', tuitionCodes: '1001, ১০০২',
 });
 test('validation: honeypot flags bots; tutor form works with every new field', () => {
   assert.equal(validateGuardianRequest({ ...goodGuardian(), website: 'http://spam' }).isBot, true);
   const ok = validateTutorApplication(goodTutor());
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.codes, [1001, 1002]);
-  assert.deepEqual(Object.keys(ok.data).sort(), ['experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tutorName', 'tutorPhone', 'university']);
+  assert.deepEqual(Object.keys(ok.data).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tutorName', 'tutorPhone', 'university']);
   assert.equal(ok.data.tutorPhone, '01912345678');
   const bad = validateTutorApplication({});
-  assert.deepEqual(Object.keys(bad.errors).sort(), ['experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tuitionCodes', 'tutorName', 'tutorPhone', 'university']);
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tuitionCodes', 'tutorName', 'tutorPhone', 'university']);
   assert.equal(validateTutorApplication({ ...goodTutor(), tutorPhone: '123' }).errors.tutorPhone.key, 'err.phone');
 });
 test('validation: tuition code list parsing', () => {
@@ -132,22 +132,20 @@ test('validation: private address is optional and limited', () => {
   assert.equal(validateGuardianRequest({ ...goodGuardian() }).data.address, '');
   assert.equal(validateGuardianRequest({ ...goodGuardian(), address: 'x'.repeat(151) }).errors.address.key, 'err.maxLength');
 });
-test('options: area list is Sadar only, unique and bilingual', () => {
+test('options: area list is unique and bilingual, and has Cox’s Bazar places and "Other"', () => {
   const O = require('../utils/options');
-  assert.deepEqual(O.AREA_GROUPS.map((g) => g.en), ['Cox’s Bazar Town', 'Sadar unions', 'Other place']);
   assert.equal(new Set(O.AREA_VALUES).size, O.AREA_VALUES.length);
   assert.ok(O.OPTIONS.areas.every((a) => a.en && a.bn && a.value));
-  for (const gone of ['Teknaf', 'Teknaf Sadar', 'Eidgaon', 'Chakaria', 'Kutubdia', 'Ukhia', 'Ramu', 'Maheshkhali', 'Pekua']) assert.ok(!O.AREA_VALUES.includes(gone), gone + ' must not be offered');
-  for (const need of ['Kolatoli', 'Laldighi', 'Jhilongja', 'Khurushkul', 'Pokkhali', 'Chowfaldandi', 'Varuakhali', 'Other']) assert.ok(O.AREA_VALUES.includes(need), need);
+  for (const need of ['Kolatoli', 'Laldighi', 'Bazar Ghata', 'Sugandha Point', 'Jhilongja', 'Khurushkul', 'Pokkhali', 'Other']) assert.ok(O.AREA_VALUES.includes(need), need);
 });
 test('institutions: suggestion lists for schools, colleges and universities', () => {
   const { INSTITUTIONS, institutionNames } = require('../utils/institutions');
   assert.ok(INSTITUTIONS.length >= 25);
-  assert.ok(INSTITUTIONS.every((x) => ['higher', 'college', 'school'].includes(x.type) && x.en));
-  const higher = institutionNames(['higher', 'college']);
-  assert.ok(higher.includes('Cox’s Bazar International University (CBIU)') && higher.includes('কক্সবাজার সরকারি কলেজ'));
-  assert.ok(institutionNames(['school']).some((n) => /High School/.test(n)));
-  assert.ok(!institutionNames(['school']).some((n) => /University/.test(n)));
+  assert.ok(INSTITUTIONS.every((x) => ['kindergarten', 'primary', 'school', 'madrasah', 'college', 'higher'].includes(x.type) && x.en));
+  const higher = institutionNames(['higher', 'college'], 'en');
+  assert.ok(higher.includes('Cox’s Bazar International University (CBIU)') && institutionNames(['higher', 'college'], 'bn').includes('কক্সবাজার সরকারি কলেজ'));
+  assert.ok(institutionNames(['school'], 'en').some((n) => /High School/.test(n)));
+  assert.ok(!institutionNames(['school'], 'en').some((n) => /University/.test(n)));
 });
 test('crypto: AES-GCM round trip, tamper detection, wrong key, keyed hash', () => {
   const { createVault } = require('../utils/crypto');

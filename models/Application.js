@@ -35,7 +35,7 @@ const applicationSchema = new mongoose.Schema(
 
 
 // One application per phone number per tuition (the database enforces this, even for double-clicks).
-
+applicationSchema.index({ tuition: 1, tutorPhoneHash: 1 }, { unique: true });
 applicationSchema.index({ status: 1 });
 
 module.exports = mongoose.models.Application || mongoose.model('Application', applicationSchema, 'tutor_applications');

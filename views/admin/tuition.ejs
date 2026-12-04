@@ -13,13 +13,13 @@
       <p class="big-name"><%= tuition.guardianName %></p>
       
       <!-- অভিভাবকের ফোন নম্বর -->
-      <p style="font-size: 1.15rem; font-weight: bold; margin: 5px 0;">
+      <p class="phone-big">
         📞 <a href="tel:<%= tuition.guardianPhone %>"><%= tuition.guardianPhone %></a>
       </p>
       
       <% if (apps && apps.length > 0) { %>
         <% const selectedApp = apps.find(app => app.status === 'selected') || apps[0]; %>
-        <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+        <div class="whatsapp-options">
           <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম, Trusted Tuition Service থেকে বলছি। আপনার টিউশন আইডি ' + tuition.code + ' সম্পর্কে কথা বলতে চাচ্ছিলাম।') %>" target="_blank" class="btn btn-sm btn-primary">
             💬 Chat with Guardian
           </a>
@@ -28,7 +28,7 @@
           </a>
         </div>
       <% } else { %>
-        <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+        <div class="whatsapp-options">
           <a href="https://wa.me/88<%= tuition.guardianPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম, Trusted Tuition Service থেকে বলছি। আপনার টিউশন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-sm btn-primary">
             💬 Chat with Guardian
           </a>
@@ -101,11 +101,11 @@
       <div class="card-top"><strong><%= a.tutorName %></strong><span class="status status-app-<%= a.status %>"><%= a.status %></span></div>
       
       <!-- টিউটরের ফোন নম্বর -->
-      <p style="font-size: 1.05rem; font-weight: bold; margin: 5px 0;">
+      <p class="phone-mid">
         📞 <a href="tel:<%= a.tutorPhone %>"><%= a.tutorPhone %></a>
       </p>
 
-      <div class="whatsapp-options" style="margin: 10px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+      <div class="whatsapp-options">
         <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম ' + a.tutorName + ', Trusted Tuition Service থেকে বলছি। আপনার টিউশন আবেদন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-xs btn-primary">
           💬 Chat with Tutor
         </a>

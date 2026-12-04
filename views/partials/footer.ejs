@@ -20,14 +20,6 @@
   <div class="container footer-bottom"><%= t('footer.rights', { year: digits(year), site: t('site.name') }) %></div>
 </footer>
 
-<script>
-  document.addEventListener('input', function (e) {
-    if (e.target && (e.target.name === 'guardianPhone' || e.target.name === 'tutorPhone' || e.target.type === 'tel')) {
-      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11);
-    }
-  });
-</script>
-
 <script src="/app.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>
