@@ -20,70 +20,19 @@
     <h2 class="form-section field-wide"><%= t('req.sectionTuition') %></h2>
     <%- include('../partials/field', { f: { name: 'subject', label: 'req.subject', required: true, maxlength: 100, placeholder: 'req.subjectPh' } }) %>
     
-    <!-- শিক্ষকের ডিপার্টমেন্ট সিলেক্ট ড্রপডাউন -->
-    <div class="field field-wide <%= errors.tutorDepartment ? 'has-error' : '' %>">
-      <label class="label" for="f-tutorDepartment">
-        <%= lang === 'en' ? 'Preferred Tutor Department' : 'পছন্দের টিউটরের বিভাগ বেছে নিন' %> 
-        <span class="muted">(<%= lang === 'en' ? 'Optional' : 'ঐচ্ছিক' %>)</span>
-      </label>
-      <select class="input form-select" id="f-tutorDepartment" name="tutorDepartment">
-        <option value="" <%= !values.tutorDepartment ? 'selected' : '' %>><%= lang === 'en' ? 'Any Department' : 'যেকোনো বিভাগ' %></option>
-
-        <option value="CSE" <%= values.tutorDepartment === 'CSE' ? 'selected' : '' %>><%= lang === 'en' ? 'CSE (Computer Science & Engineering)' : 'সিএসই (কম্পিউটার সায়েন্স অ্যান্ড ইঞ্জিনিয়ারিং)' %></option>
-        <option value="EEE" <%= values.tutorDepartment === 'EEE' ? 'selected' : '' %>><%= lang === 'en' ? 'EEE (Electrical & Electronic Engineering)' : 'ইইই (ইলেকট্রিক্যাল অ্যান্ড ইলেকট্রনিক ইঞ্জিনিয়ারিং)' %></option>
-        <option value="Civil Engineering" <%= values.tutorDepartment === 'Civil Engineering' ? 'selected' : '' %>><%= lang === 'en' ? 'Civil Engineering' : 'সিভিল ইঞ্জিনিয়ারিং' %></option>
-        <option value="Mechanical Engineering" <%= values.tutorDepartment === 'Mechanical Engineering' ? 'selected' : '' %>><%= lang === 'en' ? 'Mechanical Engineering' : 'মেকানিক্যাল ইঞ্জিনিয়ারিং' %></option>
-        <option value="Computer Technology (Diploma)" <%= values.tutorDepartment === 'Computer Technology (Diploma)' ? 'selected' : '' %>><%= lang === 'en' ? 'Computer Technology (Diploma)' : 'কম্পিউটার টেকনোলজি (ডিপ্লোমা)' %></option>
-        <option value="Tourism & Hospitality" <%= values.tutorDepartment === 'Tourism & Hospitality' ? 'selected' : '' %>><%= lang === 'en' ? 'Tourism & Hospitality Management' : 'ট্যুরিজম অ্যান্ড হসপিটালিটি ম্যানেজমেন্ট' %></option>
-        <option value="MBBS / Medical" <%= values.tutorDepartment === 'MBBS / Medical' ? 'selected' : '' %>><%= lang === 'en' ? 'MBBS / Medical' : 'এমবিবিএস / মেডিকেল' %></option>
-        <option value="Nursing & Midwifery" <%= values.tutorDepartment === 'Nursing & Midwifery' ? 'selected' : '' %>><%= lang === 'en' ? 'Nursing & Midwifery' : 'নার্সিং ও মিডওয়াইফারি' %></option>
-        <option value="Pharmacy" <%= values.tutorDepartment === 'Pharmacy' ? 'selected' : '' %>><%= lang === 'en' ? 'Pharmacy' : 'ফার্মেসি' %></option>
-        <option value="Physics" <%= values.tutorDepartment === 'Physics' ? 'selected' : '' %>><%= lang === 'en' ? 'Physics' : 'পদার্থবিজ্ঞান (Physics)' %></option>
-        <option value="Chemistry" <%= values.tutorDepartment === 'Chemistry' ? 'selected' : '' %>><%= lang === 'en' ? 'Chemistry' : 'রসায়ন (Chemistry)' %></option>
-        <option value="Mathematics" <%= values.tutorDepartment === 'Mathematics' ? 'selected' : '' %>><%= lang === 'en' ? 'Mathematics' : 'গণিত (Mathematics)' %></option>
-        <option value="Botany" <%= values.tutorDepartment === 'Botany' ? 'selected' : '' %>><%= lang === 'en' ? 'Botany' : 'উদ্ভিদবিজ্ঞান (Botany)' %></option>
-        <option value="Zoology" <%= values.tutorDepartment === 'Zoology' ? 'selected' : '' %>><%= lang === 'en' ? 'Zoology' : 'প্রাণিবিজ্ঞান (Zoology)' %></option>
-        <option value="Statistics" <%= values.tutorDepartment === 'Statistics' ? 'selected' : '' %>><%= lang === 'en' ? 'Statistics' : 'পরিসংখ্যান (Statistics)' %></option>
-        <option value="BBA" <%= values.tutorDepartment === 'BBA' ? 'selected' : '' %>><%= lang === 'en' ? 'BBA (Business Administration)' : 'বিবিএ (ব্যবসায় প্রশাসন)' %></option>
-        <option value="Accounting" <%= values.tutorDepartment === 'Accounting' ? 'selected' : '' %>><%= lang === 'en' ? 'Accounting' : 'হিসাববিজ্ঞান (Accounting)' %></option>
-        <option value="Management" <%= values.tutorDepartment === 'Management' ? 'selected' : '' %>><%= lang === 'en' ? 'Management' : 'ব্যবস্থাপনা (Management)' %></option>
-        <option value="Finance & Banking" <%= values.tutorDepartment === 'Finance & Banking' ? 'selected' : '' %>><%= lang === 'en' ? 'Finance & Banking' : 'ফিন্যান্স ও ব্যাংকিং (Finance & Banking)' %></option>
-        <option value="Marketing" <%= values.tutorDepartment === 'Marketing' ? 'selected' : '' %>><%= lang === 'en' ? 'Marketing' : 'মার্কেটিং (Marketing)' %></option>
-        <option value="English" <%= values.tutorDepartment === 'English' ? 'selected' : '' %>><%= lang === 'en' ? 'English' : 'ইংরেজি (English)' %></option>
-        <option value="Bangla" <%= values.tutorDepartment === 'Bangla' ? 'selected' : '' %>><%= lang === 'en' ? 'Bangla' : 'বাংলা (Bangla)' %></option>
-        <option value="Law / LLB" <%= values.tutorDepartment === 'Law / LLB' ? 'selected' : '' %>><%= lang === 'en' ? 'Law / LLB' : 'আইন / এলএলবি (Law / LLB)' %></option>
-        <option value="Economics" <%= values.tutorDepartment === 'Economics' ? 'selected' : '' %>><%= lang === 'en' ? 'Economics' : 'অর্থনীতি (Economics)' %></option>
-        <option value="Political Science" <%= values.tutorDepartment === 'Political Science' ? 'selected' : '' %>><%= lang === 'en' ? 'Political Science' : 'রাষ্ট্রবিজ্ঞান (Political Science)' %></option>
-        <option value="Sociology" <%= values.tutorDepartment === 'Sociology' ? 'selected' : '' %>><%= lang === 'en' ? 'Sociology' : 'সমাজবিজ্ঞান (Sociology)' %></option>
-        <option value="History" <%= values.tutorDepartment === 'History' ? 'selected' : '' %>><%= lang === 'en' ? 'History' : 'ইতিহাস (History)' %></option>
-        <option value="Islamic History & Culture" <%= values.tutorDepartment === 'Islamic History & Culture' ? 'selected' : '' %>><%= lang === 'en' ? 'Islamic History & Culture' : 'ইসলামের ইতিহাস ও সংস্কৃতি' %></option>
-        <option value="Islamic Studies / Madrasah" <%= values.tutorDepartment === 'Islamic Studies / Madrasah' ? 'selected' : '' %>><%= lang === 'en' ? 'Islamic Studies / Kamil / Fazil' : 'ইসলামিক স্টাডিজ / কামিল / ফাজিল' %></option>
-        <option value="Philosophy" <%= values.tutorDepartment === 'Philosophy' ? 'selected' : '' %>><%= lang === 'en' ? 'Philosophy' : 'দর্শন (Philosophy)' %></option>
-        <option value="Other" <%= values.tutorDepartment === 'Other' ? 'selected' : '' %>><%= lang === 'en' ? 'Other' : 'অন্যান্য' %></option>
-      </select>
-    </div>
+    <!-- Preferred tutor department: type or pick (optional) -->
+    <%- include('../partials/pick-box', { pb: { name: 'tutorDepartment', label: lang === 'en' ? 'Preferred Tutor Department' : 'পছন্দের টিউটরের বিভাগ', pick: 'dept', value: values.tutorDepartment, error: errors.tutorDepartment, optional: true, wide: true, maxlength: 80, hint: true, placeholder: lang === 'en' ? 'Any department: type or pick' : 'যেকোনো বিভাগ: লিখুন বা বেছে নিন' } }) %>
 
     <%- include('../partials/field', { f: { name: 'classLevel', label: 'req.class', type: 'select', required: true, options: optionList('classLevels') } }) %>
     <%- include('../partials/field', { f: { name: 'medium', label: 'req.medium', type: 'select', required: true, options: optionList('mediums') } }) %>
 
-    <!-- School / madrasah / college of the student: ONE box (search + type) -->
-    <div class="field field-wide<%= errors.institution ? ' has-error' : '' %>">
-      <label class="label" for="f-institution">
-        <%= lang === 'en' ? 'School / Madrasah / College Name' : 'শিক্ষার্থীর স্কুল / মাদ্রাসা / কলেজের নাম' %>
-        <span class="muted">(<%= lang === 'en' ? 'Optional' : 'ঐচ্ছিক' %>)</span>
-      </label>
-      <input class="input" type="text" id="f-institution" name="institution" maxlength="120" autocomplete="off"
-        value="<%= values.institution || '' %>"
-        placeholder="<%= lang === 'en' ? 'Type a name or pick from the list…' : 'নাম লিখুন বা তালিকা থেকে বেছে নিন…' %>"
-        data-inst-search data-inst-types="kindergarten,primary,school,madrasah,college,higher" data-lang="<%= lang %>"<% if (errors.institution) { %> aria-invalid="true" aria-describedby="f-institution-error"<% } %>>
-      <p class="hint"><%= lang === 'en' ? 'Type in Bangla or English; the best matches are listed first. Not in the list? Just keep what you typed.' : 'বাংলা বা ইংরেজিতে লিখুন, যেগুলো মেলে সেগুলো তালিকার উপরে দেখাবে। তালিকায় না থাকলে নিজের লেখা নামই থাকবে।' %></p>
-      <% if (errors.institution) { %><p class="field-error" id="f-institution-error" role="alert"><%= t(errors.institution.key, errors.institution.params) %></p><% } %>
-    </div>
+    <!-- Student's school / madrasah / college: type or pick (optional) -->
+    <%- include('../partials/pick-box', { pb: { name: 'institution', label: lang === 'en' ? 'School / Madrasah / College Name' : 'শিক্ষার্থীর স্কুল / মাদ্রাসা / কলেজের নাম', pick: 'inst:a', value: values.institution, error: errors.institution, optional: true, wide: true, maxlength: 120 } }) %>
 
     <%- include('../partials/field', { f: { name: 'studentGender', label: 'req.studentGender', type: 'select', required: true, options: optionList('studentGenders') } }) %>
     <%- include('../partials/field', { f: { name: 'tutorGender', label: 'req.tutorGender', type: 'select', required: true, options: optionList('tutorGenders') } }) %>
-    <%- include('../partials/field', { f: { name: 'area', label: 'req.area', type: 'select', required: true, groups: areaGroups() } }) %>
-    <%- include('../partials/field', { f: { name: 'areaOther', label: 'req.areaOther', maxlength: 80, placeholder: 'req.areaOtherPh' } }) %>
+    <!-- Area: type or pick (any place; a place that is not in the list is accepted as typed) -->
+    <%- include('../partials/pick-box', { pb: { name: 'area', label: t('req.area'), pick: 'area', value: values.areaText, error: errors.area, required: true, maxlength: 80, placeholder: lang === 'en' ? 'Area name: type or pick' : 'এলাকার নাম লিখুন বা বেছে নিন…' } }) %>
     <%- include('../partials/field', { f: { name: 'daysPerWeek', label: 'req.days', type: 'select', required: true, options: [1,2,3,4,5,6,7].map(function (d) { return { value: String(d), label: digits(d) }; }) } }) %>
     <%- include('../partials/field', { f: { name: 'preferredTime', label: 'req.time', maxlength: 60, placeholder: 'req.timePh' } }) %>
     <%- include('../partials/field', { f: { name: 'salary', label: 'req.salary', type: 'text', required: true, maxlength: 9, inputmode: 'numeric', placeholder: null, digitsOnly: true } }) %>
@@ -102,7 +51,7 @@
   </form>
 </main>
 
-<script type="application/json" id="inst-data"><%- JSON.stringify(typeof institutionList === 'function' ? institutionList(['kindergarten', 'primary', 'school', 'madrasah', 'college', 'higher']) : []).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="pick-data"><%- JSON.stringify(typeof pickLists === 'object' ? { inst: pickLists.institutionIndex(), area: pickLists.areaIndex(), dept: pickLists.departmentIndex() } : {}).replace(/</g, '\\u003c') %></script>
 <script src="/institution-search.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/footer') %>

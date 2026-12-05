@@ -1,0 +1,10 @@
+<%# SSC / HSC result: only a number from 1.00 to 5.00 can be typed (see data-gpa in /app.js; the server checks it again). Pass pb: { name, label, value, error } %>
+<%
+  const isEn = locals.lang === 'en';
+  const fieldError = pb.error || null;
+%>
+<div class="field<%= fieldError ? ' has-error' : '' %>">
+  <label class="label" for="f-<%= pb.name %>"><%= pb.label %> <span class="req">*</span></label>
+  <input class="input" type="text" id="f-<%= pb.name %>" name="<%= pb.name %>" required inputmode="decimal" maxlength="4" autocomplete="off" pattern="[1-5](\.[0-9]{1,2})?" value="<%= pb.value || '' %>" placeholder="<%= isEn ? 'e.g., 4.83' : 'যেমন: ৪.৮৩' %>" data-gpa<% if (fieldError) { %> aria-invalid="true" aria-describedby="f-<%= pb.name %>-error"<% } %>>
+  <% if (fieldError) { %><p class="field-error" id="f-<%= pb.name %>-error" role="alert"><%= t(fieldError.key, fieldError.params) %></p><% } %>
+</div>

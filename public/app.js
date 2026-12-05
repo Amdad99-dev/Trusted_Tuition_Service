@@ -39,6 +39,26 @@
     });
   });
 
+  // SSC / HSC result: only numbers from 1.00 to 5.00 can be typed (Bangla digits are turned into English digits)
+  document.querySelectorAll('input[data-gpa]').forEach(function (input) {
+    var last = '';
+    input.addEventListener('input', function () {
+      var v = input.value.replace(/[০-৯]/g, function (d) { return String(BN.indexOf(d)); }).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+      var dot = v.indexOf('.');
+      if (dot !== -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+      var ok = /^([1-5](\.\d{0,2})?)?$/.test(v) && (v === '' || parseFloat(v) <= 5);
+      if (!ok) v = last;                    // a wrong key press is simply not accepted
+      input.value = v; last = v;
+    });
+    input.addEventListener('blur', function () {
+      if (!input.value) return;
+      var n = parseFloat(input.value);
+      if (isNaN(n)) { input.value = ''; return; }
+      input.value = Math.min(5, Math.max(1, n)).toFixed(2); // 0.5 becomes 1.00, 5 becomes 5.00
+      last = input.value;
+    });
+  });
+
   // Confirm before dangerous actions (delete)
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-confirm]') : null;

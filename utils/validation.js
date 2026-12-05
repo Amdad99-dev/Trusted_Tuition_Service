@@ -2,6 +2,7 @@
 const { cleanLine, cleanMultiline } = require('./text');
 const { normalizeBdMobile, toAsciiDigits } = require('./phone');
 const O = require('./options');
+const { resolveArea, resolveDepartment } = require('./pickLists');
 
 const err = (key, params = {}) => ({ key, params });
 const isChecked = (v) => ['on', '1', 'true', 'yes'].includes(String(v || '').toLowerCase());
@@ -28,6 +29,14 @@ function choice(errors, field, value, allowed, { required = true } = {}) {
   }
 }
 
+/** SSC / HSC result (GPA): a number from 1.00 to 5.00. "GPA 4.83", "4,83" and Bangla digits are understood. Returns "4.83" or null. */
+function parseGpa(raw) {
+  const s = toAsciiDigits(raw).replace(/,/g, '.').replace(/\s+/g, '').replace(/^(?:gpa|জিপিএ)[:\-]?/i, '');
+  if (!/^[1-5](?:\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 1 && n <= 5 ? n.toFixed(2) : null;
+}
+
 /** Guardian "request a tutor" form */
 function validateGuardianRequest(body) {
   const b = body && typeof body === 'object' ? body : {};
@@ -36,14 +45,15 @@ function validateGuardianRequest(body) {
     guardianName: cleanLine(b.guardianName),
     guardianPhone: cleanLine(b.guardianPhone),
     subject: cleanLine(b.subject),
-    tutorDepartment: cleanLine(b.tutorDepartment), // অভিভাবকের পছন্দের ডিপার্টমেন্ট
+    tutorDepartment: resolveDepartment(cleanLine(b.tutorDepartment)), // অভিভাবকের পছন্দের ডিপার্টমেন্ট (লিখুন বা বেছে নিন)
     classLevel: cleanLine(b.classLevel),
     medium: cleanLine(b.medium),
     institution: cleanLine(b.institution),
     studentGender: cleanLine(b.studentGender),
     tutorGender: cleanLine(b.tutorGender) || 'any',
-    area: cleanLine(b.area),
-    areaOther: cleanLine(b.areaOther),
+    area: '',
+    areaOther: '',
+    areaText: cleanLine(b.area) === 'Other' ? cleanLine(b.areaOther) : cleanLine(b.area), // what was typed or picked
     address: cleanLine(b.address),
     daysPerWeek: cleanLine(b.daysPerWeek),
     preferredTime: cleanLine(b.preferredTime),
@@ -63,8 +73,10 @@ function validateGuardianRequest(body) {
   text(errors, 'institution', values.institution, { max: 120 });
   choice(errors, 'studentGender', values.studentGender, O.STUDENT_GENDER_VALUES);
   choice(errors, 'tutorGender', values.tutorGender, O.TUTOR_GENDER_VALUES);
-  choice(errors, 'area', values.area, O.AREA_VALUES);
-  if (values.area === 'Other') text(errors, 'areaOther', values.areaOther, { required: true, min: 2, max: 80 });
+  // The area box takes a typed or picked name. A known place is stored as that place, anything else is kept as typed.
+  text(errors, 'area', values.areaText, { required: true, min: 2, max: 80 });
+  const place = resolveArea(values.areaText);
+  if (place) { values.area = place.area; values.areaOther = place.areaOther; }
   text(errors, 'address', values.address, { max: 150 });
 
   const days = parseWholeNumber(values.daysPerWeek);
@@ -130,7 +142,8 @@ function validateTutorApplication(body) {
   const values = {
     tutorName: cleanLine(b.tutorName),
     university: cleanLine(b.university),
-    department: cleanLine(b.department), // টিউটরের ডিপার্টমেন্ট
+    department: resolveDepartment(cleanLine(b.department)), // টিউটরের ডিপার্টমেন্ট (লিখুন বা বেছে নিন)
+    location: cleanLine(b.location), // টিউটর কোথায় থাকেন (এলাকা: লিখুন বা বেছে নিন)
     tutorPhone: cleanLine(b.tutorPhone),
     sscSchool: cleanLine(b.sscSchool),
     sscResult: cleanLine(b.sscResult),
@@ -143,13 +156,20 @@ function validateTutorApplication(body) {
   text(errors, 'tutorName', values.tutorName, { required: true, min: 2, max: 80 });
   text(errors, 'university', values.university, { required: true, min: 2, max: 150 });
   text(errors, 'department', values.department, { required: true, min: 2, max: 100 });
+  text(errors, 'location', values.location, { required: true, min: 2, max: 80 });
+  const where = resolveArea(values.location); // a listed place is stored under its standard name, other text as typed
+  const location = where ? (where.area === 'Other' ? where.areaOther : where.area) : '';
   const phone = normalizeBdMobile(values.tutorPhone);
   if (!values.tutorPhone) errors.tutorPhone = err('err.required');
   else if (!phone) errors.tutorPhone = err('err.phone');
   text(errors, 'sscSchool', values.sscSchool, { required: true, min: 2, max: 150 });
-  text(errors, 'sscResult', values.sscResult, { required: true, max: 30 });
+  const sscGpa = parseGpa(values.sscResult);
+  if (!values.sscResult) errors.sscResult = err('err.required');
+  else if (!sscGpa) errors.sscResult = err('err.gpa');
   text(errors, 'hscCollege', values.hscCollege, { required: true, min: 2, max: 150 });
-  text(errors, 'hscResult', values.hscResult, { required: true, max: 30 });
+  const hscGpa = parseGpa(values.hscResult);
+  if (!values.hscResult) errors.hscResult = err('err.required');
+  else if (!hscGpa) errors.hscResult = err('err.gpa');
   text(errors, 'experience', values.experience, { required: true, max: 200 });
   const parsed = parseTuitionCodes(values.tuitionCodes);
   if (parsed.error) errors.tuitionCodes = parsed.error;
@@ -167,14 +187,15 @@ function validateTutorApplication(body) {
           tutorPhone: phone,
           university: values.university,
           department: values.department, // টিউটরের ডিপার্টমেন্ট ডাটাবেজে সেভ হওয়ার জন্য পাস করা হলো
+          location,
           sscSchool: values.sscSchool,
-          sscResult: values.sscResult,
+          sscResult: sscGpa,
           hscCollege: values.hscCollege,
-          hscResult: values.hscResult,
+          hscResult: hscGpa,
           experience: values.experience,
         }
       : null,
   };
 }
 
-module.exports = { validateGuardianRequest, validateTutorApplication, parseWholeNumber, parseTuitionCodes };
+module.exports = { validateGuardianRequest, validateTutorApplication, parseWholeNumber, parseTuitionCodes, parseGpa };

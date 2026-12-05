@@ -1,8 +1,9 @@
 /*
- * One search box for school / madrasah / college / university names.
+ * "Type OR pick" boxes: institutions (school / madrasah / college / university), area and department.
  *  - click the box: the whole list opens
  *  - type (Bangla OR English, any part of the name, any word order): only the matching names stay
  *  - pick a name, or just keep what you typed (names that are not in the list are fine)
+ * The box says what it lists with data-pick="inst:u" | "inst:s" | "inst:h" | "inst:a" | "area" | "dept".
  * No inline code is used, so it works with the site's Content-Security-Policy.
  */
 (function (root) {
@@ -13,6 +14,10 @@
     return String(text == null ? '' : text)
       .normalize('NFC')
       .replace(/[\u200c\u200d]/g, '')       // invisible joiners in Bangla
+      .replace(/\u09C0/g, '\u09BF').replace(/\u09C2/g, '\u09C1')   // ী -> ি , ূ -> ু  (long / short vowel signs)
+      .replace(/\u0988/g, '\u0987').replace(/\u098A/g, '\u0989')   // ঈ -> ই , ঊ -> উ
+      .replace(/[\u09B6\u09B7]/g, '\u09B8').replace(/\u09A3/g, '\u09A8')  // শ ষ -> স , ণ -> ন
+      .replace(/\u09DF/g, '\u09AF').replace(/\u09AF\u09BC/g, '\u09AF')    // য় -> য
       .toLowerCase()
       .replace(/[\u2019'`]/g, '')           // Cox's -> coxs
       .replace(/[".,()\-\/&]+/g, ' ')
@@ -22,7 +27,7 @@
 
   function prepare(list) {
     return (list || []).map(function (x, i) {
-      return { i: i, type: x.type, en: x.en || '', bn: x.bn || '', nEn: norm(x.en), nBn: norm(x.bn), key: norm((x.en || '') + ' ' + (x.bn || '')) };
+      return { i: i, type: x.t || x.type, k: x.k || '', v: x.v || '', g: x.g || null, en: x.en || '', bn: x.bn || '', nEn: norm(x.en), nBn: norm(x.bn), key: norm((x.en || '') + ' ' + (x.bn || '') + ' ' + (x.v || '')) };
     });
   }
 
@@ -92,10 +97,11 @@
     if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
   }
 
-  function attach(input, all, uid) {
+  function attach(input, lists, uid) {
     var lang = input.getAttribute('data-lang') === 'en' ? 'en' : 'bn';
-    var types = (input.getAttribute('data-inst-types') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-    var items = all.filter(function (x) { return types.indexOf(x.type) !== -1; });
+    var pick = (input.getAttribute('data-pick') || 'inst:a').split(':');
+    var items = lists[pick[0]] || [];
+    if (pick[0] === 'inst' && pick[1]) items = items.filter(function (x) { return x.k.indexOf(pick[1]) !== -1; });
     var other = lang === 'en' ? 'bn' : 'en';
 
     var box = document.createElement('div');
@@ -161,9 +167,9 @@
         li.appendChild(name);
         var tag = document.createElement('span');
         tag.className = 'inst-tag';
-        tag.textContent = TAGS[lang][it.type] || '';
+        tag.textContent = it.g ? it.g[lang === 'en' ? 0 : 1] : (TAGS[lang][it.type] || '');
         li.appendChild(tag);
-        li.addEventListener('click', function () { choose(main); });
+        li.addEventListener('click', function () { choose(it.v || main); });
         list.appendChild(li);
         rows.push(li);
       });
@@ -173,10 +179,15 @@
     }
 
     list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the cursor in the box
-    input.addEventListener('focus', open);
+    // The list opens when the box is tapped / clicked or when the visitor types. Moving in with the Tab or
+    // "Next" key does not pop a list over the next fields (the arrow keys open it).
+    var pointer = false;
+    input.addEventListener('mousedown', function () { pointer = true; });
+    input.addEventListener('touchstart', function () { pointer = true; }, { passive: true });
+    input.addEventListener('focus', function () { if (pointer) open(); });
     input.addEventListener('click', function () { if (list.hidden) open(); });
     input.addEventListener('input', open);
-    input.addEventListener('blur', close);
+    input.addEventListener('blur', function () { pointer = false; close(); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { close(); return; }
       if (e.key === 'Tab') { close(); return; }
@@ -198,16 +209,16 @@
   }
 
   function init() {
-    var inputs = document.querySelectorAll('input[data-inst-search]');
+    var inputs = document.querySelectorAll('input[data-pick]');
     if (!inputs.length) return;
-    var data = [];
+    var lists = {};
     try {
-      var node = document.getElementById('inst-data');
-      data = prepare(JSON.parse((node && node.textContent) || '[]'));
-    } catch (e) { data = []; }
-    if (!data.length) return;               // no list: the box stays a normal text box
+      var node = document.getElementById('pick-data');
+      var raw = JSON.parse((node && node.textContent) || '{}');
+      Object.keys(raw).forEach(function (name) { lists[name] = prepare(raw[name]); });
+    } catch (e) { lists = {}; }             // no lists: the boxes stay normal text boxes
     loadStyles();
-    Array.prototype.forEach.call(inputs, function (input, n) { attach(input, data, n + 1); });
+    Array.prototype.forEach.call(inputs, function (input, n) { attach(input, lists, n + 1); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

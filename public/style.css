@@ -206,7 +206,9 @@ textarea.input { min-height: 110px; resize: vertical; }
 /* ---------- footer ---------- */
 .site-footer { background: var(--navy); color: #e8f0f5; margin-top: 32px; padding-top: 28px; }
 .footer-inner { display: flex; gap: 24px; justify-content: space-between; flex-wrap: wrap; padding-bottom: 18px; }
-.footer-contact { display: flex; flex-direction: column; gap: 2px; }
+.footer-contact { display: flex; flex-direction: column; gap: 6px; }
+.footer-contact a { display: inline-flex; align-items: center; gap: 9px; }
+.footer-contact .icon { flex: none; width: 20px; height: 20px; }
 .site-footer a { color: #fff; }
 .muted-on-dark { color: #aac0cf; margin: 4px 0 0; font-size: .9rem; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,.14); padding-top: 14px; padding-bottom: 20px; font-size: .85rem; color: #aac0cf; }

@@ -71,7 +71,7 @@ const guardianForm = (over = {}) => ({
   studentGender: 'male', tutorGender: 'any', area: 'Kolatoli', daysPerWeek: '3', salary: '5000', details: 'Exam preparation', consent: 'on', ...over,
 });
 const tutorForm = (over = {}) => ({
-  tutorName: 'Karim Hossain', university: 'Zeta University', department: 'CSE', tutorPhone: TUTOR_PHONE, sscSchool: 'Alpha School', sscResult: 'GPA 5.00',
+  tutorName: 'Karim Hossain', university: 'Zeta University', department: 'CSE', location: 'Kolatoli', tutorPhone: TUTOR_PHONE, sscSchool: 'Alpha School', sscResult: 'GPA 5.00',
   hscCollege: 'Beta College', hscResult: 'GPA 4.83', experience: '2 years of home tutoring', tuitionCodes: '1001', ...over,
 });
 const submitRequest = async (s, over) => s.req('/request', { method: 'POST', form: { _csrf: await s.csrf('/request'), ...guardianForm(over) } });
@@ -150,13 +150,21 @@ test('language: Bangla by default, switch to English, safe redirect', async () =
   } finally { await s.close(); }
 });
 
-test('area dropdown: Cox’s Bazar places are offered, with a free-text box for any other place', async () => {
+test('area box: type or pick any place; known places are understood, other text is kept as typed', async () => {
   const s = await boot();
   try {
     await s.req('/lang/en');
     const t = (await s.req('/request')).text;
-    for (const place of ['Kolatoli', 'Laldighi', 'Bazar Ghata', 'Sugandha Point', 'Jhilongja', 'Khurushkul', 'Pokkhali', 'Other']) assert.ok(t.includes(`value="${place}"`), place);
-    assert.match(t, /<optgroup label="/); assert.match(t, /<select class="input" id="f-area"/); assert.match(t, /name="areaOther"/, 'free-text box for any other place');
+    assert.match(t, /name="area"[^>]*data-pick="area"/); assert.doesNotMatch(t, /name="areaOther"/, 'no extra "other place" box'); assert.doesNotMatch(t, /<select[^>]*id="f-area"/);
+    const lists = JSON.parse(t.match(/id="pick-data">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
+    const names = lists.area.map((x) => x.en);
+    for (const place of ['Kolatoli', 'Laldighi', 'Bazar Ghata', 'Sugandha Point', 'Jhilongja', 'Khurushkul', 'Pokkhali']) assert.ok(names.includes(place), place);
+    assert.ok(!names.some((n) => /Other place/.test(n)), 'no "Other place" entry in the list');
+    await submitRequest(s, { area: 'Maijghata' });                                   // not in the list: accepted as typed
+    assert.equal(s.fake.state.tuitions[0].area, 'Other'); assert.equal(s.fake.state.tuitions[0].areaOther, 'Maijghata');
+    await submitRequest(s, { area: 'কলাতলী', subject: 'Physics' });                  // Bangla name of a listed place
+    assert.equal(s.fake.state.tuitions[1].area, 'Kolatoli'); assert.equal(s.fake.state.tuitions[1].areaOther, '');
+    assert.equal((await submitRequest(s, { area: '', subject: 'Chemistry' })).status, 422, 'an empty area is still refused');
     await s.req('/lang/bn');
   } finally { await s.close(); }
 });
@@ -185,11 +193,16 @@ test('institution lists: schools, colleges and universities are suggested, and a
     // one search box per field: names travel in a JSON data block, the code is /institution-search.js (nothing inline, the CSP allows it)
     for (const t of [form, tutor]) {
       assert.ok(t.includes('Cox’s Bazar Govt. College')); assert.ok(t.includes('কক্সবাজার সরকারি কলেজ'));
-      assert.match(t, /id="inst-data"/); assert.match(t, /src="\/institution-search\.js/); assert.doesNotMatch(t, /<datalist/); assert.doesNotMatch(t, / style="/);
+      assert.match(t, /id="pick-data"/); assert.match(t, /src="\/institution-search\.js/); assert.doesNotMatch(t, /<datalist/); assert.doesNotMatch(t, / style="/);
     }
     assert.ok(tutor.includes('Cox’s Bazar International University (CBIU)')); assert.ok(tutor.includes('Cox’s Bazar Govt. High School'));
-    assert.match(form, /name="institution"[^>]*data-inst-search/);
-    assert.match(tutor, /name="university"[^>]*data-inst-search/); assert.match(tutor, /name="sscSchool"[^>]*data-inst-search/); assert.match(tutor, /name="hscCollege"[^>]*data-inst-search/);
+    assert.match(form, /name="institution"[^>]*data-pick="inst:a"/); assert.match(form, /name="tutorDepartment"[^>]*data-pick="dept"/);
+    assert.match(tutor, /name="location"[^>]*data-pick="area"/, 'tutor form: location box');
+    assert.match(tutor, /name="university"[^>]*data-pick="inst:u"/); assert.match(tutor, /name="sscSchool"[^>]*data-pick="inst:s"/); assert.match(tutor, /name="hscCollege"[^>]*data-pick="inst:h"/); assert.match(tutor, /name="department"[^>]*data-pick="dept"/);
+    assert.doesNotMatch(tutor, /<select/, 'tutor form: every list is a type-or-pick box'); assert.doesNotMatch(form, /<select[^>]*name="(?:tutorDepartment|area)"/);
+    assert.equal((tutor.match(/class="hint"/g) || []).length, 1, 'the "type or pick" sentence appears once in the tutor form');
+    assert.equal((form.match(/class="hint"/g) || []).length, 1, 'and once in the request form');
+    for (const r of ['sscResult', 'hscResult']) assert.match(tutor, new RegExp('name="' + r + '"[^>]*data-gpa'));
     assert.equal((await s.req('/institution-search.js')).status, 200); assert.equal((await s.req('/institution-search.css')).status, 200);
     const r = await submitTutorFree();
     async function submitTutorFree() { await submitRequest(s); return submitTutor(s, { university: 'A Completely Unknown Institute', sscSchool: 'Some Village School' }); }
@@ -255,7 +268,7 @@ test('PRIVACY END-TO-END: phone numbers and tutor details never appear on any pu
     await adminLogin(s);
     const dash = await s.req('/admin'); assert.match(dash.text, /01712 345678/); assert.match(dash.text, /Rahim Uddin/);
     const det = await s.req('/admin/tuitions/1001');
-    for (const seen of ['01712345678', '01987654321', 'Karim Hossain', 'Zeta University', 'Alpha School', 'GPA 5.00', 'Beta College', 'GPA 4.83', '2 years of home tutoring', 'wa.me/8801712345678', 'tel:01987654321']) assert.ok(det.text.includes(seen), 'owner sees: ' + seen);
+    for (const seen of ['01712345678', '01987654321', 'Karim Hossain', 'Zeta University', 'Alpha School', 'result: <strong>5.00</strong>', 'Beta College', 'result: <strong>4.83</strong>', '2 years of home tutoring', 'wa.me/8801712345678', 'tel:01987654321']) assert.ok(det.text.includes(seen), 'owner sees: ' + seen);
     assert.equal(det.headers.get('cache-control'), 'no-store');
   } finally { await s.close(); }
 });
@@ -335,7 +348,7 @@ test('tutor form: prefilled code, validation, unknown/closed IDs, several IDs, d
     r = await submitTutor(s, { tuitionCodes: '1001, 1002' });
     assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=2&dup=0'); assert.equal(s.fake.state.apps.length, 2);
     assert.equal(s.fake.state.apps[0].tutorPhone, TUTOR_PHONE);
-    assert.equal(s.fake.state.apps[0].university, 'Zeta University'); assert.equal(s.fake.state.apps[0].sscResult, 'GPA 5.00');
+    assert.equal(s.fake.state.apps[0].university, 'Zeta University'); assert.equal(s.fake.state.apps[0].sscResult, '5.00', '"GPA 5.00" is stored as the number 5.00');
     r = await submitTutor(s, { tuitionCodes: '1001 1002' });
     assert.equal(r.location.replace(/&wa=.*$/, ''), '/apply/success?done=0&dup=2'); assert.equal(s.fake.state.apps.length, 2, 'duplicates not stored');
     assert.match((await s.req(r.location)).text, /already applied/);
@@ -634,5 +647,20 @@ test('SUCCESS PAGES: only a plain WhatsApp link can be shown (a crafted address 
       const good = 'https://wa.me/8801575866309?text=' + encodeURIComponent('Hello Bangla: রহিম');
       assert.ok((await s.req(`${p}&wa=${encodeURIComponent(good)}`)).text.includes(good));
     }
+  } finally { await s.close(); }
+});
+
+test('TUTOR LOCATION: the tutor form asks for it, it is stored, and the owner sees it', async () => {
+  const s = await boot();
+  try {
+    await submitRequest(s);
+    assert.equal((await submitTutor(s, { location: '' })).status, 422, 'location is required');
+    assert.equal((await submitTutor(s, { location: 'কলাতলী' })).status, 303);
+    assert.equal(s.fake.state.apps[0].location, 'Kolatoli', 'a Bangla name of a listed place is stored under its standard name');
+    assert.equal((await submitTutor(s, { tutorName: 'Salma Akter', tutorPhone: '01811223344', location: 'Maijghata' })).status, 303);
+    assert.equal(s.fake.state.apps[1].location, 'Maijghata', 'a place that is not in the list is kept as typed');
+    await adminLogin(s);
+    const det = (await s.req('/admin/tuitions/1001')).text;
+    assert.match(det, /<dt>Location<\/dt><dd>Kolatoli<\/dd>/); assert.match(det, /<dt>Location<\/dt><dd>Maijghata<\/dd>/);
   } finally { await s.close(); }
 });

@@ -95,17 +95,17 @@ test('validation: NoSQL-injection style values become plain errors, not queries'
 });
 const goodTutor = () => ({
   tutorName: 'Karim Hossain', university: 'Cox Bazar International University', tutorPhone: '01912345678', sscSchool: 'Town High School',
-  department: 'CSE', sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.83', experience: '2 years', tuitionCodes: '1001, ১০০২',
+  department: 'CSE', location: 'Kolatoli', sscResult: 'GPA 5.00', hscCollege: 'City College', hscResult: 'GPA 4.83', experience: '2 years', tuitionCodes: '1001, ১০০২',
 });
 test('validation: honeypot flags bots; tutor form works with every new field', () => {
   assert.equal(validateGuardianRequest({ ...goodGuardian(), website: 'http://spam' }).isBot, true);
   const ok = validateTutorApplication(goodTutor());
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.codes, [1001, 1002]);
-  assert.deepEqual(Object.keys(ok.data).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tutorName', 'tutorPhone', 'university']);
+  assert.deepEqual(Object.keys(ok.data).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'location', 'sscResult', 'sscSchool', 'tutorName', 'tutorPhone', 'university']);
   assert.equal(ok.data.tutorPhone, '01912345678');
   const bad = validateTutorApplication({});
-  assert.deepEqual(Object.keys(bad.errors).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'sscResult', 'sscSchool', 'tuitionCodes', 'tutorName', 'tutorPhone', 'university']);
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'location', 'sscResult', 'sscSchool', 'tuitionCodes', 'tutorName', 'tutorPhone', 'university']);
   assert.equal(validateTutorApplication({ ...goodTutor(), tutorPhone: '123' }).errors.tutorPhone.key, 'err.phone');
 });
 test('validation: tuition code list parsing', () => {
@@ -116,16 +116,18 @@ test('validation: tuition code list parsing', () => {
   assert.equal(parseTuitionCodes('1 2 3 4 5 6').error.key, 'err.codesMax');
   assert.equal(parseTuitionCodes('12345678901').error.key, 'err.codesFormat');
 });
-test('validation: area must be a Sadar area, or "Other" with a written place', () => {
-  assert.equal(validateGuardianRequest({ ...goodGuardian(), area: 'Pahartali' }).ok, true);
-  assert.equal(validateGuardianRequest({ ...goodGuardian(), area: 'Teknaf Sadar' }).errors.area.key, 'err.choice', 'other upazilas are not in the list');
-  assert.equal(validateGuardianRequest({ ...goodGuardian(), area: 'Dhaka' }).errors.area.key, 'err.choice');
-  assert.equal(validateGuardianRequest({ ...goodGuardian(), area: '' }).errors.area.key, 'err.required');
-  const noText = validateGuardianRequest({ ...goodGuardian(), area: 'Other', areaOther: '' });
-  assert.equal(noText.errors.areaOther.key, 'err.required');
-  const other = validateGuardianRequest({ ...goodGuardian(), area: 'Other', areaOther: 'Eidgaon bazar, near the bridge' });
-  assert.equal(other.ok, true); assert.equal(other.data.areaOther, 'Eidgaon bazar, near the bridge');
-  assert.equal(validateGuardianRequest({ ...goodGuardian(), area: 'Kolatoli', areaOther: 'ignored' }).data.areaOther, '', 'areaOther only kept when area is Other');
+test('validation: the area is typed or picked; a known place is stored as that place, other text is kept as typed', () => {
+  const area = (a, extra = {}) => validateGuardianRequest({ ...goodGuardian(), area: a, ...extra });
+  assert.equal(area('Pahartali').data.area, 'Pahartali');
+  assert.equal(area('kolatoli').data.area, 'Kolatoli', 'any letter case');
+  assert.equal(area('কলাতলী').data.area, 'Kolatoli', 'Bangla name of a place');
+  const typed = area('Dhaka'); assert.equal(typed.ok, true); assert.equal(typed.data.area, 'Other'); assert.equal(typed.data.areaOther, 'Dhaka');
+  assert.equal(area('').errors.area.key, 'err.required');
+  assert.equal(area('x'.repeat(81)).errors.area.key, 'err.maxLength');
+  const old = area('Other', { areaOther: 'Eidgaon bazar, near the bridge' });                 // an old form post still works
+  assert.equal(old.ok, true); assert.equal(old.data.areaOther, 'Eidgaon bazar, near the bridge');
+  assert.equal(area('Other', { areaOther: '' }).errors.area.key, 'err.required');
+  assert.equal(area('Kolatoli', { areaOther: 'ignored text' }).data.areaOther, '');
 });
 test('validation: private address is optional and limited', () => {
   assert.equal(validateGuardianRequest({ ...goodGuardian(), address: 'House 12, Road 3' }).data.address, 'House 12, Road 3');
@@ -214,4 +216,52 @@ test('config: DATA_KEY rules and alert channels', () => {
   assert.equal(loadConfig({ NOTIFY_INCLUDE_PHONE: 'false' }).notify.includePhone, false);
   assert.ok(loadConfig({ ADMIN_USER: 'o', ADMIN_PASSWORD: 'short-pass' }).warnings.some((w) => /ADMIN_PASSWORD is short/.test(w)));
   assert.equal(loadConfig({ MAX_INFLIGHT: '50' }).maxInFlight, 50); assert.equal(loadConfig({ MAX_INFLIGHT: 'x' }).maxInFlight, 200);
+});
+
+test('validation: SSC / HSC result must be a number from 1.00 to 5.00 (stored with two decimals)', () => {
+  const { parseGpa } = require('../utils/validation');
+  for (const [raw, stored] of [['5', '5.00'], ['5.00', '5.00'], ['1', '1.00'], ['1.00', '1.00'], ['4.83', '4.83'], ['4,83', '4.83'], ['GPA 4.83', '4.83'], ['৪.৮৩', '4.83'], [' 3.5 ', '3.50']]) assert.equal(parseGpa(raw), stored, raw);
+  for (const bad of ['', '0', '0.99', '5.01', '5.5', '6', '10', '4.833', 'A+', 'first division', '-3']) assert.equal(parseGpa(bad), null, bad);
+  const bad = validateTutorApplication({ ...goodTutor(), sscResult: '5.01', hscResult: '0.99' });
+  assert.equal(bad.errors.sscResult.key, 'err.gpa'); assert.equal(bad.errors.hscResult.key, 'err.gpa');
+  assert.equal(validateTutorApplication({ ...goodTutor(), sscResult: '', hscResult: '' }).errors.sscResult.key, 'err.required');
+  const ok = validateTutorApplication({ ...goodTutor(), sscResult: 'GPA 5', hscResult: '৪.৮' });
+  assert.equal(ok.ok, true); assert.equal(ok.data.sscResult, '5.00'); assert.equal(ok.data.hscResult, '4.80');
+});
+
+test('departments: typed text is understood (any letter case, Bangla or English); unknown departments are kept as typed', () => {
+  const P = require('../utils/pickLists');
+  assert.equal(P.resolveDepartment('cse'), 'CSE');
+  assert.equal(P.resolveDepartment('সিএসই (CSE) – Computer Science & Engineering'), 'CSE');
+  assert.equal(P.resolveDepartment('EEE – Electrical & Electronic Engineering'), 'EEE');
+  assert.equal(P.resolveDepartment('Fine Arts'), 'Fine Arts');
+  assert.equal(P.resolveDepartment(''), '');
+  const cse = P.DEPARTMENTS.find((x) => x.value === 'CSE'); const eee = P.DEPARTMENTS.find((x) => x.value === 'EEE');
+  assert.match(cse.bn, /সিএসই \(CSE\) – Computer Science & Engineering/); assert.match(eee.bn, /ইইই \(EEE\) – Electrical & Electronic Engineering/);
+  assert.equal(validateTutorApplication({ ...goodTutor(), department: 'cse' }).data.department, 'CSE');
+  assert.equal(validateTutorApplication({ ...goodTutor(), department: 'Fine Arts' }).data.department, 'Fine Arts');
+  assert.equal(validateGuardianRequest({ ...goodGuardian(), tutorDepartment: 'eee' }).data.tutorDepartment, 'EEE');
+});
+
+test('pick lists: each tutor box shows only the right kind of institution', () => {
+  const { institutionIndex } = require('../utils/pickLists');
+  const all = institutionIndex();
+  const of = (k) => all.filter((x) => x.k.includes(k));
+  const types = (k) => [...new Set(of(k).map((x) => x.t))].sort();
+  assert.equal(of('a').length, all.length, 'request form: every kind of institution');
+  assert.deepEqual(types('u'), ['higher'], 'University box: universities / higher institutes only');
+  assert.ok(!types('h').some((t) => ['kindergarten', 'primary', 'school', 'higher'].includes(t)), 'HSC box: no KG, primary, school or university');
+  assert.deepEqual(types('h'), ['college', 'madrasah']);
+  assert.ok(of('h').filter((x) => x.t === 'madrasah').every((x) => /alim|fazil|kamil|আলিম|ফাজিল|কামিল/i.test(x.en + x.bn)), 'HSC box: only madrasahs that run Alim / Fazil / Kamil');
+  assert.ok(!types('s').some((t) => ['kindergarten', 'primary', 'higher'].includes(t)), 'SSC box: no KG, primary or university');
+  assert.ok(of('s').filter((x) => x.t === 'college').every((x) => /school|স্কুল|বিদ্যালয়/i.test(x.en + x.bn)), 'SSC box: a college only if it is also a school ("School & College")');
+  assert.ok(of('s').some((x) => x.t === 'school') && of('s').some((x) => x.t === 'madrasah'));
+  assert.ok(!of('u').some((x) => /High School$/.test(x.en)) && !of('h').some((x) => /High School$/.test(x.en)));
+});
+
+test('tutor location: typed or picked; a listed place is stored under its standard name, other text as typed; required', () => {
+  const loc = (v) => validateTutorApplication({ ...goodTutor(), location: v });
+  assert.equal(loc('kolatoli').data.location, 'Kolatoli'); assert.equal(loc('কলাতলী').data.location, 'Kolatoli');
+  assert.equal(loc('Maijghata, near the bridge').data.location, 'Maijghata, near the bridge');
+  assert.equal(loc('').errors.location.key, 'err.required'); assert.equal(loc('x'.repeat(81)).errors.location.key, 'err.maxLength');
 });

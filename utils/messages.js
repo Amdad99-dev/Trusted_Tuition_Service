@@ -45,11 +45,12 @@ function tuitionDetailLines(t, { withAddress = true } = {}) {
 /** A tutor's details, most important first. */
 function applicationDetailLines(a) {
   return [
+    a.location ? `Location: ${a.location}` : '',
     `College / University: ${a.university}`,
     `SSC: ${a.sscSchool} (result ${a.sscResult})`,
     `HSC: ${a.hscCollege} (result ${a.hscResult})`,
     `Experience: ${a.experience}`,
-  ];
+  ].filter(Boolean);
 }
 
 /** Message to a TUTOR: the full guardian + tuition details. */

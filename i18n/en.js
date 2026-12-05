@@ -137,6 +137,7 @@ module.exports = {
   'err.phone': 'Enter a valid Bangladeshi mobile number (11 digits, like 01XXXXXXXXX).',
   'err.salary': 'Enter an amount between {min} and {max} taka.',
   'err.days': 'Choose between 1 and 7 days.',
+  'err.gpa': 'The result must be between 1.00 and 5.00 (for example 4.83).',
   'err.choice': 'Please choose a valid option.',
   'err.consent': 'Please tick the box to continue.',
 

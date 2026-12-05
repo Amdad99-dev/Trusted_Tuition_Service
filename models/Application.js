@@ -16,6 +16,7 @@ const applicationSchema = new mongoose.Schema(
     tutorPhoneHash: { type: String, required: true, select: false },
     university: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 }, // college / university
     department: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 }, // <-- নতুন ডিপার্টমেন্ট ফিল্ড যুক্ত করা হলো
+    location: { type: String, trim: true, maxlength: 80, default: '' }, // where the tutor is (a listed place, or the text the tutor typed)
     sscSchool: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
     sscResult: { type: String, required: true, trim: true, maxlength: 30 },
     hscCollege: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
