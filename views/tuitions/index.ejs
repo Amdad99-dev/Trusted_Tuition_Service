@@ -1,0 +1,45 @@
+<%- include('../partials/header', { pageTitle: t('list.title'), description: t('list.subtitle') }) %>
+<main id="main" class="container section">
+  <div class="page-head">
+    <h1><%= t('list.title') %></h1>
+    <p class="lead"><%= t('list.subtitle') %></p>
+  </div>
+
+  <form class="filters" method="get" action="/tuitions" role="search">
+    <input class="input" type="search" name="q" value="<%= filters.q %>" maxlength="60" placeholder="<%= t('list.search') %>" aria-label="<%= t('list.search') %>">
+    <select class="input" name="classLevel" aria-label="<%= t('detail.class') %>">
+      <option value=""><%= t('list.allClasses') %></option>
+      <% optionList('classLevels').forEach(function (o) { %><option value="<%= o.value %>" <%= filters.classLevel === o.value ? 'selected' : '' %>><%= o.label %></option><% }) %>
+    </select>
+    <select class="input" name="medium" aria-label="<%= t('detail.medium') %>">
+      <option value=""><%= t('list.allMediums') %></option>
+      <% optionList('mediums').forEach(function (o) { %><option value="<%= o.value %>" <%= filters.medium === o.value ? 'selected' : '' %>><%= o.label %></option><% }) %>
+    </select>
+    <select class="input" name="area" aria-label="<%= t('detail.area') %>">
+      <option value=""><%= t('list.allAreas') %></option>
+      <% areaGroups().forEach(function (g) { %><optgroup label="<%= g.label %>"><% g.options.forEach(function (o) { %><option value="<%= o.value %>"<% if (filters.area === o.value) { %> selected<% } %>><%= o.label %></option><% }) %></optgroup><% }) %>
+    </select>
+    <select class="input" name="sort" aria-label="<%= t('list.sort') %>">
+      <option value="new" <%= filters.sort === 'new' ? 'selected' : '' %>><%= t('list.sortNew') %></option>
+      <option value="salary" <%= filters.sort === 'salary' ? 'selected' : '' %>><%= t('list.sortSalary') %></option>
+    </select>
+    <button class="btn btn-primary" type="submit"><%= t('list.submit') %></button>
+    <% if (filters.q || filters.classLevel || filters.medium || filters.area || filters.sort === 'salary') { %><a class="btn btn-ghost" href="/tuitions"><%= t('list.clear') %></a><% } %>
+  </form>
+
+  <p class="result-count" aria-live="polite"><%= t('list.count', { count: total }) %></p>
+
+  <% if (items.length) { %>
+    <div class="grid">
+      <% items.forEach(function (item) { %><%- include('../partials/tuition-card', { item: item }) %><% }) %>
+    </div>
+    <%- include('../partials/pagination', { basePath: '/tuitions' }) %>
+  <% } else { %>
+    <div class="empty">
+      <p><strong><%= t('list.empty') %></strong></p>
+      <p><%= t('list.emptyHint') %></p>
+      <a class="btn btn-accent" href="/request"><%= t('nav.request') %></a>
+    </div>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

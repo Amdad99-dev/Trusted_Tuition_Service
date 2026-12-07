@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= locals.pageTitle ? pageTitle + ' · ' : '' %><%= t('site.name') %></title>
+  <meta name="description" content="<%= locals.description || t('meta.description') %>">
+  <meta name="theme-color" content="#0e2347">
+  <% if (locals.noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<%= t('site.name') %>">
+  <meta property="og:title" content="<%= locals.pageTitle ? pageTitle : t('site.name') %>">
+  <meta property="og:description" content="<%= locals.description || t('meta.description') %>">
+  <% if (site.url) { %><link rel="canonical" href="<%= site.url %><%= currentPath %>"><meta property="og:image" content="<%= site.url %>/img/banner.jpg"><% } %>
+  <link rel="icon" type="image/png" sizes="64x64" href="/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/style.css?v=<%= assetVersion %>">
+</head>
+<body class="<%= locals.isAdmin ? 'is-admin' : '' %>">
+<a class="skip-link" href="#main"><%= t('a11y.skip') %></a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="<%= locals.isAdmin ? '/admin' : '/' %>">
+      <img class="brand-logo" src="/img/logo-96.png" width="44" height="44" alt="">
+      <span class="brand-text">
+        <span class="brand-name"><%= t('site.name') %></span>
+        <span class="brand-tag"><%= locals.isAdmin ? 'Owner panel' : t('site.tagline') %></span>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+      <span class="sr-only"><%= t('nav.menu') %></span><span class="bars" aria-hidden="true"></span>
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <% if (locals.isAdmin) { %>
+        <a href="/admin" class="<%= currentPath === '/' ? 'active' : '' %>">Dashboard</a>
+        <a href="/" target="_blank" rel="noopener">View site</a>
+        <form action="/admin/logout" method="post" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+        </form>
+      <% } else { %>
+        <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>"><%= t('nav.home') %></a>
+        <a href="/tuitions" class="<%= currentPath.startsWith('/tuitions') ? 'active' : '' %>"><%= t('nav.tuitions') %></a>
+        <a href="/apply" class="<%= currentPath.startsWith('/apply') ? 'active' : '' %>"><%= t('nav.tutorForm') %></a>
+        <a href="/contact" class="<%= currentPath === '/contact' ? 'active' : '' %>"><%= t('nav.contact') %></a>
+        <a class="lang-switch" href="/lang/<%= otherLang %>?next=<%= encodeURIComponent(currentUrl) %>" lang="<%= otherLang %>"><%= t('nav.langSwitch') %></a>
+        <a class="btn btn-accent btn-sm" href="/request"><%= t('nav.request') %></a>
+      <% } %>
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,25 @@
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <strong><%= t('site.name') %></strong>
+      <p class="muted-on-dark"><%= t('footer.privacyNote') %></p>
+      <p class="footer-links"><a href="/privacy"><%= t('nav.privacy') %></a><% if (!locals.isAdmin) { %> · <a href="/contact"><%= t('nav.contact') %></a><% } %></p>
+    </div>
+    <% if (!locals.isAdmin) { %>
+    <div class="footer-contact">
+      <strong><%= t('footer.contact') %></strong>
+      <% if (site.contactPhone) { %>
+        <a href="tel:+88<%= site.contactPhone %>"><%- include('icon', { name: 'phone' }) %><span><%= t('footer.call') %>: <%= site.contactPhone %></span></a>
+        <a href="https://wa.me/88<%= site.contactPhone %>" target="_blank" rel="noopener"><%- include('icon', { name: 'whatsapp' }) %><span><%= t('footer.whatsapp') %></span></a>
+      <% } %>
+      <% if (site.facebookUrl) { %><a href="<%= site.facebookUrl %>" target="_blank" rel="noopener"><%- include('icon', { name: 'facebook' }) %><span><%= t('footer.facebook') %></span></a><% } %>
+      <% if (site.contactEmail) { %><a href="mailto:<%= site.contactEmail %>"><%= site.contactEmail %></a><% } %>
+    </div>
+    <% } %>
+  </div>
+  <div class="container footer-bottom"><%= t('footer.rights', { year: digits(year), site: t('site.name') }) %></div>
+</footer>
+
+<script src="/app.js?v=<%= assetVersion %>" defer></script>
+</body>
+</html>

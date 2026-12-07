@@ -1,0 +1,8 @@
+<% if (pages > 1) { %>
+<nav class="pagination" aria-label="Pagination">
+  <% const link = (p) => basePath + buildQuery(Object.assign({}, baseQuery, { page: p > 1 ? p : '' })); %>
+  <% if (page > 1) { %><a class="btn btn-ghost btn-sm" href="<%= link(page - 1) %>" rel="prev">← <%= t('list.prev') %></a><% } else { %><span class="btn btn-ghost btn-sm is-disabled" aria-disabled="true">← <%= t('list.prev') %></span><% } %>
+  <span class="page-info"><%= t('list.page', { page: page, pages: pages }) %></span>
+  <% if (page < pages) { %><a class="btn btn-ghost btn-sm" href="<%= link(page + 1) %>" rel="next"><%= t('list.next') %> →</a><% } else { %><span class="btn btn-ghost btn-sm is-disabled" aria-disabled="true"><%= t('list.next') %> →</span><% } %>
+</nav>
+<% } %>

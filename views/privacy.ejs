@@ -1,0 +1,11 @@
+<%- include('partials/header', { pageTitle: t('privacy.title') }) %>
+<main id="main" class="container section narrow">
+  <div class="page-head"><h1><%= t('privacy.title') %></h1></div>
+  <div class="panel prose">
+    <% ['s1','s2','s3','s4','s5'].forEach(function (k) { %>
+      <h2 class="h3"><%= t('privacy.' + k) %></h2>
+      <p><%= t('privacy.' + k + 't') %></p>
+    <% }) %>
+  </div>
+</main>
+<%- include('partials/footer') %>

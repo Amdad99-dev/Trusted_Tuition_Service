@@ -1,0 +1,56 @@
+<%- include('../partials/header', { pageTitle: t('tutor.title'), description: t('tutor.subtitle') }) %>
+<main id="main" class="container section narrow">
+  <div class="page-head">
+    <h1><%= t('tutor.title') %></h1>
+    <% if (t('tutor.subtitle')) { %>
+      <p class="lead"><%= t('tutor.subtitle') %></p>
+    <% } %>
+  </div>
+
+  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert"><%= t('req.fixErrors') %></div><% } %>
+
+  <form class="panel form-grid" method="post" action="/apply" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <h2 class="form-section field-wide"><%= t('tutor.sectionYou') %></h2>
+    <%- include('../partials/field', { f: { name: 'tutorName', label: 'tutor.name', required: true, maxlength: 80, placeholder: 'tutor.namePh', autocomplete: 'name' } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', type: 'tel', required: true, maxlength: 11, minlength: 11, pattern: '01[0-9]{9}', placeholder: 'tutor.phonePh', inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true } }) %>
+
+    <!-- Tutor's location: type or pick (any place; text that is not in the list is accepted as typed) -->
+    <%- include('../partials/pick-box', { pb: { name: 'location', label: lang === 'en' ? 'Your Location (Area)' : 'আপনার লোকেশন (এলাকা)', pick: 'area', value: values.location, error: errors.location, required: true, wide: true, maxlength: 80, hint: true, placeholder: lang === 'en' ? 'Area name: type or pick' : 'এলাকার নাম লিখুন বা বেছে নিন…' } }) %>
+
+    <!-- University: type or pick -->
+    <%- include('../partials/pick-box', { pb: { name: 'university', label: lang === 'en' ? 'University' : 'বিশ্ববিদ্যালয়ের নাম', pick: 'inst:u', value: values.university, error: errors.university, required: true, wide: true } }) %>
+
+    <!-- Tutor's own department: type or pick -->
+    <%- include('../partials/pick-box', { pb: { name: 'department', label: lang === 'en' ? 'Your Department' : 'আপনার ডিপার্টমেন্ট', pick: 'dept', value: values.department, error: errors.department, required: true, wide: true, maxlength: 100 } }) %>
+
+    <h2 class="form-section field-wide"><%= t('tutor.sectionEdu') %></h2>
+    
+    <!-- SSC school / madrasah: type or pick -->
+    <%- include('../partials/pick-box', { pb: { name: 'sscSchool', label: lang === 'en' ? 'SSC School / Madrasah' : 'এসএসসি স্কুল / মাদ্রাসা', pick: 'inst:s', value: values.sscSchool, error: errors.sscSchool, required: true } }) %>
+
+    <!-- SSC result: only 1.00 to 5.00 -->
+    <%- include('../partials/gpa-field', { pb: { name: 'sscResult', label: t('tutor.sscResult'), value: values.sscResult, error: errors.sscResult } }) %>
+    
+    <!-- HSC college / madrasah: type or pick -->
+    <%- include('../partials/pick-box', { pb: { name: 'hscCollege', label: lang === 'en' ? 'HSC College / Madrasah' : 'এইচএসসি কলেজ / মাদ্রাসা', pick: 'inst:h', value: values.hscCollege, error: errors.hscCollege, required: true } }) %>
+
+    <!-- HSC result: only 1.00 to 5.00 -->
+    <%- include('../partials/gpa-field', { pb: { name: 'hscResult', label: t('tutor.hscResult'), value: values.hscResult, error: errors.hscResult } }) %>
+    
+    <!-- পড়ানোর অভিজ্ঞতা -->
+    <%- include('../partials/field', { f: { name: 'experience', label: 'tutor.experience', required: true, maxlength: 200, placeholder: lang === 'en' ? 'e.g., 2 Years of Home Tutoring' : 'যেমন: ২ বছরের অভিজ্ঞতা', wide: true } }) %>
+
+    <h2 class="form-section field-wide"><%= t('tutor.sectionTuition') %></h2>
+    <%- include('../partials/field', { f: { name: 'tuitionCodes', label: 'tutor.codes', required: true, maxlength: 60, inputmode: 'numeric', placeholder: 'tutor.codesPh', digitsOnly: true, wide: true } }) %>
+
+    <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('tutor.submit') %></button></div>
+  </form>
+</main>
+
+<script type="application/json" id="pick-data"><%- JSON.stringify(typeof pickLists === 'object' ? { inst: pickLists.institutionIndex(), dept: pickLists.departmentIndex(), area: pickLists.areaIndex() } : {}).replace(/</g, '\\u003c') %></script>
+<script src="/institution-search.js?v=<%= assetVersion %>" defer></script>
+
+<%- include('../partials/footer') %>

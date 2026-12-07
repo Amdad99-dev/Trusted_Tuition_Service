@@ -1,0 +1,57 @@
+<%- include('../partials/header', { pageTitle: t('req.title'), description: t('req.subtitle') }) %>
+<main id="main" class="container section narrow">
+  <div class="page-head">
+    <h1><%= t('req.title') %></h1>
+    <% if (t('req.subtitle')) { %>
+      <p class="lead"><%= t('req.subtitle') %></p>
+    <% } %>
+  </div>
+
+  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert"><%= t('req.fixErrors') %></div><% } %>
+
+  <form class="panel form-grid" method="post" action="/request" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <h2 class="form-section field-wide"><%= t('req.sectionYou') %></h2>
+    <%- include('../partials/field', { f: { name: 'guardianName', label: 'req.name', required: true, maxlength: 80, placeholder: 'req.namePh', autocomplete: 'name' } }) %>
+    <%- include('../partials/field', { f: { name: 'guardianPhone', label: 'req.phone', type: 'tel', required: true, maxlength: 11, minlength: 11, pattern: '01[0-9]{9}', placeholder: 'req.phonePh', inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true } }) %>
+
+    <h2 class="form-section field-wide"><%= t('req.sectionTuition') %></h2>
+    <%- include('../partials/field', { f: { name: 'subject', label: 'req.subject', required: true, maxlength: 100, placeholder: 'req.subjectPh' } }) %>
+    
+    <!-- Preferred tutor department: type or pick (optional) -->
+    <%- include('../partials/pick-box', { pb: { name: 'tutorDepartment', label: lang === 'en' ? 'Preferred Tutor Department' : 'পছন্দের টিউটরের বিভাগ', pick: 'dept', value: values.tutorDepartment, error: errors.tutorDepartment, optional: true, wide: true, maxlength: 80, hint: true, placeholder: lang === 'en' ? 'Any department: type or pick' : 'যেকোনো বিভাগ: লিখুন বা বেছে নিন' } }) %>
+
+    <%- include('../partials/field', { f: { name: 'classLevel', label: 'req.class', type: 'select', required: true, options: optionList('classLevels') } }) %>
+    <%- include('../partials/field', { f: { name: 'medium', label: 'req.medium', type: 'select', required: true, options: optionList('mediums') } }) %>
+
+    <!-- Student's school / madrasah / college: type or pick (optional) -->
+    <%- include('../partials/pick-box', { pb: { name: 'institution', label: lang === 'en' ? 'School / Madrasah / College Name' : 'শিক্ষার্থীর স্কুল / মাদ্রাসা / কলেজের নাম', pick: 'inst:a', value: values.institution, error: errors.institution, optional: true, wide: true, maxlength: 120 } }) %>
+
+    <%- include('../partials/field', { f: { name: 'studentGender', label: 'req.studentGender', type: 'select', required: true, options: optionList('studentGenders') } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorGender', label: 'req.tutorGender', type: 'select', required: true, options: optionList('tutorGenders') } }) %>
+    <!-- Area: type or pick (any place; a place that is not in the list is accepted as typed) -->
+    <%- include('../partials/pick-box', { pb: { name: 'area', label: t('req.area'), pick: 'area', value: values.areaText, error: errors.area, required: true, maxlength: 80, placeholder: lang === 'en' ? 'Area name: type or pick' : 'এলাকার নাম লিখুন বা বেছে নিন…' } }) %>
+    <%- include('../partials/field', { f: { name: 'daysPerWeek', label: 'req.days', type: 'select', required: true, options: [1,2,3,4,5,6,7].map(function (d) { return { value: String(d), label: digits(d) }; }) } }) %>
+    <%- include('../partials/field', { f: { name: 'preferredTime', label: 'req.time', maxlength: 60, placeholder: 'req.timePh' } }) %>
+    <%- include('../partials/field', { f: { name: 'salary', label: 'req.salary', type: 'text', required: true, maxlength: 9, inputmode: 'numeric', placeholder: null, digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'address', label: 'req.address', maxlength: 150, placeholder: 'req.addressPh', autocomplete: 'street-address', wide: true } }) %>
+    <%- include('../partials/field', { f: { name: 'details', label: 'req.details', type: 'textarea', rows: 4, maxlength: 1000, placeholder: 'req.detailsPh', wide: true } }) %>
+
+    <div class="field field-wide consent<%= errors.consent ? ' has-error' : '' %>">
+      <label class="check">
+        <input type="checkbox" name="consent" value="on" required <%= values.consent ? 'checked' : '' %> <%= errors.consent ? 'aria-invalid="true" aria-describedby="f-consent-error"' : '' %>>
+        <span><%= t('req.consent') %></span>
+      </label>
+      <% if (errors.consent) { %><p class="field-error" id="f-consent-error" role="alert"><%= t(errors.consent.key, errors.consent.params) %></p><% } %>
+    </div>
+
+    <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('req.submit') %></button></div>
+  </form>
+</main>
+
+<script type="application/json" id="pick-data"><%- JSON.stringify(typeof pickLists === 'object' ? { inst: pickLists.institutionIndex(), area: pickLists.areaIndex(), dept: pickLists.departmentIndex() } : {}).replace(/</g, '\\u003c') %></script>
+<script src="/institution-search.js?v=<%= assetVersion %>" defer></script>
+
+<%- include('../partials/footer') %>

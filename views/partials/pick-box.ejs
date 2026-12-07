@@ -1,0 +1,12 @@
+<%# One "type OR pick" box. Pass pb: { name, label, pick, value, error, required, optional, wide, maxlength, placeholder, hint }.
+    pick = "inst:u" | "inst:s" | "inst:h" | "inst:a" | "area" | "dept"  (the lists come from /institution-search.js + #pick-data) %>
+<%
+  const isEn = locals.lang === 'en';
+  const fieldError = pb.error || null;
+%>
+<div class="field<%= pb.wide ? ' field-wide' : '' %><%= fieldError ? ' has-error' : '' %>">
+  <label class="label" for="f-<%= pb.name %>"><%= pb.label %><% if (pb.required) { %> <span class="req">*</span><% } else if (pb.optional) { %> <span class="muted">(<%= isEn ? 'Optional' : 'ঐচ্ছিক' %>)</span><% } %></label>
+  <input class="input" type="text" id="f-<%= pb.name %>" name="<%= pb.name %>"<%= pb.required ? ' required' : '' %> maxlength="<%= pb.maxlength || 150 %>" autocomplete="off" value="<%= pb.value || '' %>" placeholder="<%= pb.placeholder || (isEn ? 'Type or pick from the list…' : 'লিখুন বা তালিকা থেকে বেছে নিন…') %>" data-pick="<%= pb.pick %>" data-lang="<%= isEn ? 'en' : 'bn' %>"<% if (fieldError) { %> aria-invalid="true" aria-describedby="f-<%= pb.name %>-error"<% } %>>
+  <% if (pb.hint) { %><p class="hint"><%= isEn ? 'Type to search, or pick from the list. If nothing matches, what you type will be accepted.' : 'লিখে খুঁজুন বা তালিকা থেকে বেছে নিন। না মিললে আপনি যা লিখবেন সেটাই গ্রহণ করা হবে।' %></p><% } %>
+  <% if (fieldError) { %><p class="field-error" id="f-<%= pb.name %>-error" role="alert"><%= t(fieldError.key, fieldError.params) %></p><% } %>
+</div>

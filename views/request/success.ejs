@@ -1,0 +1,26 @@
+<%- include('../partials/header', { pageTitle: t('req.successTitle') }) %>
+<main id="main" class="container section narrow">
+  <div class="panel center">
+    <div class="success-mark"><%- include('../partials/icon', { name: 'check' }) %></div>
+    <h1><%= t('req.successTitle') %></h1>
+    <% if (code) { %>
+      <p class="muted"><%= t('req.idLabel') %></p>
+      <p class="big-id"><%= code %></p>
+      <p class="lead"><%= live ? t('req.successLive', { code: String(code) }) : t('req.successText', { code: String(code) }) %></p>
+    <% } else { %>
+      <p class="lead"><%= t('req.successNoCode') %></p>
+    <% } %>
+    <div class="actions">
+      <% if (typeof waUrl !== 'undefined' && waUrl) { %>
+        <a class="btn btn-primary" href="<%= waUrl %>" target="_blank" rel="noopener">
+          এডমিনকে হোয়াটসঅ্যাপে কনফার্ম করুন
+        </a>
+      <% } %>
+      <% if (code && live) { %><a class="btn btn-primary" href="/tuitions/<%= code %>"><%= t('req.viewPost') %></a><% } %>
+      <a class="btn btn-ghost" href="/"><%= t('common.home') %></a>
+      <a class="btn btn-ghost" href="/request"><%= t('req.another') %></a>
+    </div>
+  </div>
+</main>
+<%- include('../partials/footer') %>
+

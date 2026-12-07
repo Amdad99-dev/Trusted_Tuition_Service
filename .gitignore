@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.log
+.DS_Store
+backups/
+$Recycle.Bin/
+desktop.ini
+Thumbs.db

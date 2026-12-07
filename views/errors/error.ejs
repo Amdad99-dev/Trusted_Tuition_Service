@@ -1,0 +1,10 @@
+<%- include('../partials/header', { pageTitle: t(titleKey) }) %>
+<main id="main" class="container section narrow">
+  <div class="panel center">
+    <p class="error-code"><%= status %></p>
+    <h1><%= t(titleKey) %></h1>
+    <p class="lead"><%= t(textKey) %></p>
+    <div class="actions"><a class="btn btn-primary" href="/"><%= t('common.home') %></a></div>
+  </div>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,14 @@
+/* Search box for school / college / university names (see institution-search.js) */
+.inst-box { position: relative; }
+.inst-box > input { padding-right: 34px; }
+.inst-box::after { content: ''; position: absolute; right: 14px; top: 50%; margin-top: -2px; border: 5px solid transparent; border-top-color: var(--muted, #5b6b7b); pointer-events: none; }
+.inst-list { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1.5px solid var(--brand, #1b3f7a); border-radius: 12px; box-shadow: 0 10px 25px rgba(15, 36, 56, .16); }
+.inst-list[hidden] { display: none; }
+.inst-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+.inst-item:hover, .inst-item.is-active { background: var(--brand-soft, #e8eefa); }
+.inst-name { display: flex; flex-direction: column; min-width: 0; }
+.inst-main { font-weight: 600; color: var(--ink, #0f2438); overflow-wrap: anywhere; }
+.inst-alt { font-size: .8rem; color: var(--muted, #5b6b7b); overflow-wrap: anywhere; }
+.inst-tag { flex: none; padding: 2px 8px; border-radius: 999px; font-size: .72rem; white-space: nowrap; background: var(--brand-soft, #e8eefa); color: var(--brand-dark, #12294f); }
+.inst-item mark { padding: 0 1px; border-radius: 3px; background: #fff1b8; color: inherit; }
+.inst-empty { padding: 10px 12px; font-size: .9rem; color: var(--muted, #5b6b7b); }

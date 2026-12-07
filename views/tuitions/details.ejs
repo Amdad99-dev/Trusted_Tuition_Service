@@ -1,0 +1,45 @@
+<%- include('../partials/header', { pageTitle: tuition.subject + ' · ' + opt('classLevels', tuition.classLevel), description: tuition.subject + ' · ' + place(tuition) }) %>
+<main id="main" class="container section narrow">
+  <a class="back-link" href="/tuitions">← <%= t('detail.back') %></a>
+
+  <article class="panel detail">
+    <div class="card-top">
+      <span class="id-badge id-badge-lg"><%= t('detail.id') %>: <%= tuition.code %></span>
+      <span class="muted small"><%= t('card.posted', { time: timeAgo(tuition.createdAt) }) %></span>
+    </div>
+    <h1><%= tuition.subject %></h1>
+    <p class="detail-salary"><%= money(tuition.salary) %> <small><%= t('card.perMonth') %></small></p>
+
+    <% if (tuition.status === 'filled') { %><div class="alert alert-warn"><%= t('detail.filledBanner') %> <a href="/tuitions"><%= t('detail.seeOthers') %></a></div><% } %>
+
+    <dl class="detail-grid">
+      <% if (site.showGuardianName && tuition.guardianName) { %><div><dt><%= t('detail.guardian') %></dt><dd><%= tuition.guardianName %></dd></div><% } %>
+      <div><dt><%= t('detail.class') %></dt><dd><%= opt('classLevels', tuition.classLevel) %></dd></div>
+      <div><dt><%= t('detail.medium') %></dt><dd><%= opt('mediums', tuition.medium) %></dd></div>
+      <% if (tuition.institution) { %><div><dt><%= t('detail.institution') %></dt><dd><%= tuition.institution %></dd></div><% } %>
+      <div><dt><%= t('detail.student') %></dt><dd><%= opt('studentGenders', tuition.studentGender) %></dd></div>
+      <div><dt><%= t('detail.tutorWanted') %></dt><dd><%= opt('tutorGenders', tuition.tutorGender) %></dd></div>
+      <div><dt><%= t('detail.days') %></dt><dd><%= t('card.days', { n: tuition.daysPerWeek }) %></dd></div>
+      <% if (tuition.preferredTime) { %><div><dt><%= t('detail.time') %></dt><dd><%= tuition.preferredTime %></dd></div><% } %>
+      <div><dt><%= t('detail.area') %></dt><dd><%= place(tuition) %></dd></div>
+    </dl>
+
+    <% if (tuition.details) { %>
+      <h2 class="h3"><%= t('detail.details') %></h2>
+      <p class="prewrap"><%= tuition.details %></p>
+    <% } %>
+
+    <div class="trust trust-sm">
+      <%- include('../partials/icon', { name: 'lock' }) %>
+      <p><%= t('detail.privacy') %></p>
+    </div>
+
+    <% if (tuition.status === 'open') { %>
+    <div class="actions detail-actions">
+      <a class="btn btn-primary" href="/apply?code=<%= tuition.code %>"><%= t('detail.applyBtn') %></a>
+      <a class="btn btn-whatsapp" href="https://wa.me/88<%= site.contactPhone %>?text=<%= encodeURIComponent(t('detail.waText', { code: String(tuition.code) })) %>" target="_blank" rel="noopener"><%= t('detail.waBtn') %></a>
+    </div>
+    <% } %>
+  </article>
+</main>
+<%- include('../partials/footer') %>
