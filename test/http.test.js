@@ -109,7 +109,7 @@ test('branding: business name, logo, banner, tagline appear (both languages)', a
   try {
     let t = (await s.req('/')).text;
     assert.match(t, /ট্রাস্টেড টিউশন সার্ভিস কক্সবাজার/); assert.match(t, /সঠিক শিক্ষা, উজ্জ্বল ভবিষ্যৎ/);
-    assert.match(t, /\/img\/logo-96\.png/); assert.match(t, /\/img\/banner\.jpg/);
+    assert.match(t, /\/img\/logo-96\.png/); assert.match(t, /\/img\/banner-v4\.jpg/);
     await s.req('/lang/en');
     t = (await s.req('/')).text;
     assert.match(t, /Trusted Tuition Service Cox’s Bazar/); assert.match(t, /<title>.*Trusted Tuition Service Cox’s Bazar<\/title>/);
@@ -125,7 +125,7 @@ test('contact page: WhatsApp number, QR codes and Facebook link', async () => {
     assert.match(t, /01575866309/); assert.match(t, /https:\/\/wa\.me\/8801575866309/); assert.match(t, /tel:\+8801575866309/);
     assert.match(t, /\/img\/qr-whatsapp\.svg/); assert.match(t, /\/img\/qr-facebook\.svg/);
     assert.match(t, /https:\/\/www\.facebook\.com\/share\/19uds4JKv1\//);
-    for (const f of ['/img/qr-whatsapp.svg', '/img/qr-facebook.svg', '/img/logo-96.png', '/img/logo-320.png', '/img/banner.jpg', '/img/favicon-64.png']) assert.equal((await s.req(f)).status, 200, f);
+    for (const f of ['/img/qr-whatsapp.svg', '/img/qr-facebook.svg', '/img/logo-96.png', '/img/logo-320.png', '/img/banner.jpg', '/img/banner-v4.jpg', '/img/banner-v4-768.jpg', '/img/favicon-64.png']) assert.equal((await s.req(f)).status, 200, f);
     const home = (await s.req('/')).text; const footerHasWa = home.includes('https://wa.me/8801575866309');
     assert.ok(footerHasWa, 'footer/home contact link');
     // QR hidden when the owner changes the number (the image would be wrong)
@@ -662,5 +662,19 @@ test('TUTOR LOCATION: the tutor form asks for it, it is stored, and the owner se
     await adminLogin(s);
     const det = (await s.req('/admin/tuitions/1001')).text;
     assert.match(det, /<dt>Location<\/dt><dd>Kolatoli<\/dd>/); assert.match(det, /<dt>Location<\/dt><dd>Maijghata<\/dd>/);
+  } finally { await s.close(); }
+});
+
+test('HOME CONTACT CARD + FOOTER: WhatsApp, Facebook and QR buttons carry their logos; the new banner is used', async () => {
+  const s = await boot();
+  try {
+    const home = (await s.req('/')).text;
+    const card = home.slice(home.indexOf('btn btn-whatsapp btn-sm') - 60);
+    const buttons = [...card.matchAll(/<a class="btn [^"]*"[^>]*>([\s\S]*?)<\/a>/g)].slice(0, 3).map((m) => m[1]);
+    assert.equal(buttons.length, 3);
+    for (const b of buttons) assert.match(b, /<svg[^>]*class="icon"/, 'each contact button has an icon');
+    assert.match(buttons[1], /#1877F2/, 'Facebook button: the blue Facebook logo');
+    assert.match(home, /\/img\/banner-v4\.jpg/); assert.match(home, /banner-v4-768\.jpg 768w/); assert.doesNotMatch(home, /banner-v[23]/);
+    assert.equal((home.match(/<footer[\s\S]*<\/footer>/) || [''])[0].match(/<svg/g).length >= 3, true, 'footer: call, WhatsApp, Facebook icons');
   } finally { await s.close(); }
 });

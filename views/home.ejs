@@ -32,7 +32,7 @@
   </section>
 
   <section class="container promo-wrap">
-    <img class="promo" src="/img/banner.jpg" width="1200" height="670" alt="<%= t('site.name') %>: <%= t('site.tagline') %>" loading="lazy">
+    <img class="promo" src="/img/banner-v4.jpg" srcset="/img/banner-v4-768.jpg 768w, /img/banner-v4.jpg 1376w" sizes="(max-width: 800px) 100vw, 1200px" width="1376" height="768" alt="<%= t('site.name') %>: <%= t('site.tagline') %>" loading="lazy">
   </section>
 
   <section class="section container">
@@ -75,9 +75,9 @@
     <div class="contact-strip">
       <strong><%= t('home.contactTitle') %></strong>
       <div class="actions">
-        <a class="btn btn-whatsapp btn-sm" href="https://wa.me/88<%= site.contactPhone %>" target="_blank" rel="noopener"><%= t('footer.whatsapp') %>: <%= site.contactPhone %></a>
-        <% if (site.facebookUrl) { %><a class="btn btn-ghost btn-sm" href="<%= site.facebookUrl %>" target="_blank" rel="noopener"><%= t('footer.facebook') %></a><% } %>
-        <a class="btn btn-ghost btn-sm" href="/contact"><%= t('contact.title') %> (QR)</a>
+        <a class="btn btn-whatsapp btn-sm" href="https://wa.me/88<%= site.contactPhone %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'whatsapp' }) %><span><%= t('footer.whatsapp') %>: <%= site.contactPhone %></span></a>
+        <% if (site.facebookUrl) { %><a class="btn btn-ghost btn-sm" href="<%= site.facebookUrl %>" target="_blank" rel="noopener"><%- include('partials/icon', { name: 'facebook' }) %><span><%= t('footer.facebook') %></span></a><% } %>
+        <a class="btn btn-ghost btn-sm" href="/contact"><%- include('partials/icon', { name: 'qr' }) %><span><%= t('contact.title') %> (QR)</span></a>
       </div>
     </div>
   </section>
