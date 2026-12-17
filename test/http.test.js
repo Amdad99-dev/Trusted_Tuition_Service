@@ -678,3 +678,21 @@ test('HOME CONTACT CARD + FOOTER: WhatsApp, Facebook and QR buttons carry their 
     assert.equal((home.match(/<footer[\s\S]*<\/footer>/) || [''])[0].match(/<svg/g).length >= 3, true, 'footer: call, WhatsApp, Facebook icons');
   } finally { await s.close(); }
 });
+
+test('POSTER & FACEBOOK POST (admin only): made from one tuition, never with guardian details', async () => {
+  const s = await boot();
+  try {
+    await submitRequest(s, { address: 'Secret Road 12', subject: 'পদার্থবিজ্ঞান', details: 'call me on 01700000000' });
+    assert.equal((await s.req('/admin/poster?code=1001')).status, 303, 'login needed');
+    assert.equal((await s.req('/admin/poster')).status, 303);
+    await adminLogin(s);
+    const page = (await s.req('/admin/poster?code=1001')).text;
+    assert.match(page, /id="poster-data"/); assert.match(page, /id="post"/); assert.match(page, /src="\/poster-maker\.js/); assert.doesNotMatch(page, /<script>|<style>| style="/);
+    assert.match(page, /টিউশন কোড: #1001/); assert.match(page, /\/apply\?code=1001/); assert.match(page, /chat\.whatsapp\.com\//); assert.match(page, /facebook\.com\//); assert.match(page, /মিডিয়া ফি: প্রথম মাসের বেতনের ৫০%/);
+    for (const secret of [GUARDIAN_PHONE, 'Rahim', 'Secret Road', '01700000000']) assert.ok(!page.includes(secret), 'not on the poster page: ' + secret);
+    assert.equal((await s.req('/admin/poster?code=9999')).status, 404, 'unknown tuition');
+    assert.match((await s.req('/admin/poster')).text, /Tuition poster maker/);          // plain maker still opens
+    assert.match((await s.req('/admin/tuitions/1001')).text, /href="\/admin\/poster\?code=1001"/);
+    assert.match((await s.req('/admin')).text, /href="\/admin\/poster\?code=1001"/);
+  } finally { await s.close(); }
+});

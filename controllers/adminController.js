@@ -5,6 +5,8 @@ const { safeNext, buildQuery } = require('../utils/text');
 const { TUITION_STATUSES, APPLICATION_STATUSES, optionLabel } = require('../utils/options');
 const { whatsappLink, telLink, formatBdMobile } = require('../utils/phone');
 const { guardianMenu, tutorMenu } = require('../utils/messages');
+const { institutionIndex } = require('../utils/pickLists');
+const { buildPost, posterFields, siteBase } = require('../utils/facebookPost');
 const { buildLocals } = require('../i18n');
 const { silentNotifier } = require('../services/notifier');
 
@@ -151,6 +153,27 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       return res.redirect(303, `/admin/tuitions/${tuition.code}?ok=${flash}`);
     },
 
+
+    // Tuition poster maker: drawn in the browser, nothing is stored or sent.
+    async posterPage(req, res, next) {
+      res.set('Cache-Control', 'no-store');
+      const schools = [];
+      institutionIndex().forEach((x) => { schools.push(x.en); if (x.bn && x.bn !== x.en) schools.push(x.bn); });
+      let prefill = null;
+      if (req.query.code !== undefined) {                      // opened from a tuition: its details fill the poster and the post
+        const code = parseCode(req.query.code);
+        const tuition = code && (await tuitions.adminGetByCode(code));
+        if (!tuition) return next();
+        const site = config.site;
+        prefill = {
+          code: tuition.code,
+          fields: posterFields(tuition),
+          post: buildPost(tuition, { siteUrl: siteBase(site.url, req), whatsappGroupUrl: site.whatsappGroupUrl, facebookUrl: site.facebookUrl, hotline: site.contactPhone, mediaFeePercent: site.mediaFeePercent }),
+        };
+      }
+      const siteHost = siteBase(config.site.url, req).replace(/^https?:\/\//, '');   // shown on the poster (SITE_URL, or the address you opened this page with)
+      return res.render('admin/poster', { schools, prefill, siteHost });
+    },
 
     async deleteApplication(req, res, next) {
       const removed = await applications.remove(req.params.id);

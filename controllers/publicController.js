@@ -4,6 +4,7 @@ const { CLASS_LEVEL_VALUES, MEDIUM_VALUES, AREA_VALUES, optionLabel } = require(
 const { silentNotifier } = require('../services/notifier');
 const { buildQuery } = require('../utils/text');
 const { tuitionDetailLines, applicationDetailLines } = require('../utils/messages');
+const { buildPost, siteBase } = require('../utils/facebookPost');
 
 const parseCode = (raw) => (/^\d{1,9}$/.test(String(raw)) ? Number(raw) : null);
 const parsePage = (raw) => {
@@ -91,6 +92,11 @@ function createPublicController({ tuitions, applications, config, notifier = sil
         guardianPhone: v.data.guardianPhone,
         tutorDepartment: v.data.tutorDepartment, // 👈 নোটিফায়ার সার্ভিসের জন্যও পাস করে দেওয়া হলো
         extraLines: tuitionDetailLines(v.data, { withAddress: Boolean(config.notify && config.notify.includePhone) }),
+        // the finished Facebook post (no guardian details in it); Telegram shows it below the private lines
+        postText: buildPost({ ...v.data, code: created.code }, {
+          siteUrl: siteBase(config.site.url, req), whatsappGroupUrl: config.site.whatsappGroupUrl, facebookUrl: config.site.facebookUrl,
+          hotline: config.site.contactPhone, mediaFeePercent: config.site.mediaFeePercent,
+        }),
       }));
 
       return res.redirect(303, `/request/success?code=${created.code}&wa=${encodeURIComponent(waUrl)}`);

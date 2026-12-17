@@ -1,0 +1,16 @@
+/* Tuition poster maker (admin page) */
+.pm-wrap { display: grid; gap: 18px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .pm-wrap { grid-template-columns: 420px 1fr; } }
+.pm-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.pm-panel h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.pm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pm-wide { grid-column: 1 / -1; }
+.pm-grid label { display: block; margin-bottom: 3px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.pm-sep { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); font-size: .8rem; font-weight: 700; color: var(--brand); }
+.pm-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.pm-btns .pm-go { flex: 1; min-width: 180px; }
+.pm-note { margin: 10px 0 0; font-size: .78rem; color: var(--muted); }
+.pm-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+
+.pm-full { grid-column: 1 / -1; }
+.pm-post { width: 100%; font-size: .92rem; line-height: 1.55; white-space: pre-wrap; }

@@ -118,6 +118,8 @@ function loadConfig(env = process.env) {
       url: siteUrl,
       contactPhone: contactPhone || '01575866309',
       facebookUrl: (env.FACEBOOK_URL || 'https://www.facebook.com/share/19uds4JKv1/').trim(),
+      whatsappGroupUrl: (env.WHATSAPP_GROUP_URL || 'https://chat.whatsapp.com/HSoDR9mLwbKCDeSA3TKwsZ?s=cl&p=a&iam=2').trim(), // WhatsApp group invite link used in the Facebook post
+      mediaFeePercent: Math.min(100, Math.max(0, parseInt(env.MEDIA_FEE_PERCENT || '50', 10) || 0)), // shown in the Facebook post and on the poster
       contactEmail: (env.CONTACT_EMAIL || '').trim().slice(0, 120),
       // The QR images in public/img were made for these exact values; hide them if the owner changes the value.
       qrWhatsapp: !contactPhone || contactPhone === '01575866309',

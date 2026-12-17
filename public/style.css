@@ -315,3 +315,5 @@ textarea.input { min-height: 110px; resize: vertical; }
 /* Icons inside buttons (WhatsApp / Facebook / QR / call) */
 .btn .icon { flex: none; width: 20px; height: 20px; }
 .btn-xs .icon { width: 16px; height: 16px; }
+
+.poster-link { margin: 4px 0 10px; }

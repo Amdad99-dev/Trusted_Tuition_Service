@@ -36,6 +36,7 @@
     <nav id="site-nav" class="site-nav" aria-label="Main">
       <% if (locals.isAdmin) { %>
         <a href="/admin" class="<%= currentPath === '/' ? 'active' : '' %>">Dashboard</a>
+        <a href="/admin/poster" class="<%= currentPath === '/admin/poster' ? 'active' : '' %>">Poster maker</a>
         <a href="/" target="_blank" rel="noopener">View site</a>
         <form action="/admin/logout" method="post" class="inline-form">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -12,6 +12,7 @@ function createAdminRouter({ controller, guard, db, loginLimiter }) {
   router.use(guard);
   router.post('/logout', controller.logout);
   router.get('/', db, controller.dashboard);
+  router.get('/poster', db, controller.posterPage);
   router.get('/tuitions/:code', db, controller.tuition);
   router.post('/tuitions/:code/status', db, controller.setTuitionStatus);
   router.post('/tuitions/:code/delete', db, controller.deleteTuition);

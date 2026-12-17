@@ -177,16 +177,16 @@ function createNotifier({
       .catch((e) => log.warn(`notify(${kind}) failed: ${clean(e && e.message)}`));
   }
 
-  async function sendOwnerAlert(kind, { rich, sms }) {
+  async function sendOwnerAlert(kind, { rich, sms, telegram }) {
     const decision = allowOwnerAlert();
     if (decision === 'drop') return;
     if (decision === 'digest') {
-      rich = sms = `Many new requests this hour. Please open the admin panel: ${adminLink()}`;
+      rich = sms = telegram = `Many new requests this hour. Please open the admin panel: ${adminLink()}`;
     }
     const jobs = [];
     if (n.ownerSmsEnabled) jobs.push(['sms', enqueue(() => smsRaw(n.ownerPhone, sms))]);
     if (n.whatsappEnabled) jobs.push(['whatsapp', enqueue(() => whatsappRaw(rich))]);
-    if (n.telegramEnabled) jobs.push(['telegram', enqueue(() => telegramRaw(rich))]);
+    if (n.telegramEnabled) jobs.push(['telegram', enqueue(() => telegramRaw(telegram || rich))]);
     for (const [channel, p] of jobs) {
       const r = await p;
       if (!r.ok) log.warn(`notify(${kind}) ${channel} failed: ${clean(r.error)}`);
@@ -199,10 +199,12 @@ function createNotifier({
     enabled: { ownerSms: n.ownerSmsEnabled, whatsapp: n.whatsappEnabled, telegram: n.telegramEnabled, tutorSms: n.smsEnabled },
 
     /** A guardian posted a request. */
-    guardianRequested({ code, subject, classLabel, areaLabel, guardianName, guardianPhone, extraLines = [] }) {
+    guardianRequested({ code, subject, classLabel, areaLabel, guardianName, guardianPhone, extraLines = [], postText = '' }) {
       const body = extraLines.length ? extraLines.join('\n') : `${subject} | ${classLabel} | ${areaLabel}`;
       background('guardian', () => sendOwnerAlert('guardian', {
         rich: `New tuition request\nID: ${code}\nGuardian: ${guardianName}${n.includePhone ? `\nPhone: ${guardianPhone}` : ''}\n${body}\n${adminLink(code)}`,
+        // Telegram gets the finished Facebook post too (below the private lines: cut the top part, copy the rest)
+        telegram: postText ? `New tuition request\nID: ${code}\nGuardian: ${guardianName}${n.includePhone ? `\nPhone: ${guardianPhone}` : ''}\n${adminLink(code)}\n\n⬇️ FACEBOOK POST: copy from here (it has no guardian details) ⬇️\n${postText}` : undefined,
         sms: ascii(`New tuition request ID ${code}: ${subject}, ${classLabel}, ${areaLabel}. Guardian${ascii(guardianName) ? ` ${ascii(guardianName)}` : ''}${who(guardianPhone)}. ${adminLink(code)}`),
       }));
     },

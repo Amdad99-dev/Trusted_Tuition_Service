@@ -45,7 +45,7 @@
               <button class="btn btn-primary btn-xs" type="submit">Approve</button>
             </form>
             <% } %>
-            <a class="btn btn-ghost btn-xs" href="/admin/tuitions/<%= t.code %>">Open</a>
+            <a class="btn btn-ghost btn-xs" href="/admin/tuitions/<%= t.code %>">Open</a> <a class="btn btn-ghost btn-xs" href="/admin/poster?code=<%= t.code %>" title="Poster &amp; Facebook post" aria-label="Poster and Facebook post"><%- include('../partials/icon', { name: 'image' }) %></a>
           </td>
         </tr>
         <% }) %>

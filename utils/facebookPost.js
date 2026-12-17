@@ -1,0 +1,80 @@
+'use strict';
+/**
+ * Ready-to-post text for Facebook / WhatsApp groups, and the details the poster maker draws.
+ * Both are built from ONE tuition request and NEVER contain the guardian's name, mobile number,
+ * address or free-text details (those stay private). Change the wording of the post in this file.
+ */
+const { optionLabel } = require('./options');
+
+const one = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+const bnNum = (n) => { try { return Number(n).toLocaleString('bn-BD'); } catch (e) { return String(n); } };
+const hotline = (p) => (/^01\d{9}$/.test(p || '') ? `${p.slice(0, 5)}-${p.slice(5)}` : one(p));
+const trimUrl = (u) => one(u).replace(/\/+$/, '');
+
+const place = (t, lang) => (t.area === 'Other' && t.areaOther ? one(t.areaOther) : optionLabel('areas', t.area, lang));
+
+const TUTOR_BN = { any: 'পুরুষ / মহিলা', male: 'পুরুষ শিক্ষক', female: 'মহিলা শিক্ষক' };
+const TUTOR_EN = { any: 'Male / Female Tutor Required', male: 'Male Tutor Required', female: 'Female Tutor Required' };
+const STUDENT_BN = { male: 'ছেলে', female: 'মেয়ে' };
+
+/** The post (Bangla). `o`: { siteUrl, whatsappGroupUrl, facebookUrl, hotline, mediaFeePercent } */
+function buildPost(t, o = {}) {
+  const site = trimUrl(o.siteUrl);
+  const bar = '━━━━━━━━━━━━━━━━━━━━';
+  const klass = optionLabel('classLevels', t.classLevel, 'bn');
+  const medium = optionLabel('mediums', t.medium, 'bn');
+  const fee = Number.isFinite(Number(o.mediaFeePercent)) && o.mediaFeePercent !== '' ? `প্রথম মাসের বেতনের ${bnNum(o.mediaFeePercent)}%` : 'আলোচনা সাপেক্ষে';
+  const lines = [
+    bar,
+    '🎓 টিউটর আবশ্যক',
+    `📌 টিউশন কোড: #${t.code}`,
+    bar,
+    `🏫 ক্লাস: ${klass}${medium ? ` (${medium})` : ''}`,
+    t.subject ? `📚 বিষয়: ${one(t.subject)}` : '',
+    STUDENT_BN[t.studentGender] ? `🧑‍🎓 শিক্ষার্থী: ${STUDENT_BN[t.studentGender]}` : '',
+    t.institution ? `🏛️ শিক্ষার্থীর প্রতিষ্ঠান: ${one(t.institution)}` : '',
+    `👨‍🏫 শিক্ষক: ${TUTOR_BN[t.tutorGender] || TUTOR_BN.any}`,
+    t.tutorDepartment ? `🎓 পছন্দের বিভাগ: ${one(t.tutorDepartment)}` : '',
+    `📍 লোকেশন: ${place(t, 'bn')}, কক্সবাজার`,
+    `🗓️ সপ্তাহে: ${bnNum(t.daysPerWeek)} দিন`,
+    `⏰ সময়: ${one(t.preferredTime) || 'আলোচনা সাপেক্ষে'}`,
+    `💸 সম্মানী: ${bnNum(t.salary)} টাকা (মাসিক)`,
+    `🤝 মিডিয়া ফি: ${fee}`,
+    bar,
+    '✅ আবেদন করবেন যেভাবে:',
+    `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} দিয়ে ফর্ম পূরণ করুন\nকমেন্টে বা ইনবক্সে লেখার দরকার নেই। নির্বাচিত হলে আমরা আপনাকে ফোন করব।`,
+    site ? `👉 আবেদন করুন: ${site}/apply?code=${t.code}` : '',
+    bar,
+    site ? `🌐 ওয়েবসাইট (সব আপডেট): ${site}` : '',
+    o.whatsappGroupUrl ? `💬 WhatsApp গ্রুপ: ${one(o.whatsappGroupUrl)}` : '',
+    o.facebookUrl ? `📘 ফেসবুক পেজ: ${one(o.facebookUrl)}` : '',
+    o.hotline ? `☎️ হটলাইন / WhatsApp: ${hotline(o.hotline)}` : '',
+    '#TrustedTuitionService #CoxsBazarTuition #টিউশন',
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+/** Details for the poster maker (English labels, as on the poster). */
+function posterFields(t) {
+  const klass = optionLabel('classLevels', t.classLevel, 'en');
+  const medium = optionLabel('mediums', t.medium, 'en');
+  return {
+    id: String(t.code),
+    cls: medium ? `${klass} (${medium})` : klass,
+    subject: one(t.subject),
+    school: one(t.institution),
+    student: '',
+    sgender: optionLabel('studentGenders', t.studentGender, 'en') === t.studentGender ? '' : optionLabel('studentGenders', t.studentGender, 'en'),
+    dept: one(t.tutorDepartment),
+    tutor: TUTOR_EN[t.tutorGender] || TUTOR_EN.any,
+    days: String(t.daysPerWeek),
+    salary: String(t.salary),
+    time: one(t.preferredTime) || 'Discuss',
+    location: `${place(t, 'en')}, Cox’s Bazar`,
+  };
+}
+
+/** The site's own address: SITE_URL if it is set, otherwise the address this request came to (so the links always work). */
+const siteBase = (configured, req) => trimUrl(configured) || (req && req.get && req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
+
+module.exports = { buildPost, posterFields, siteBase };

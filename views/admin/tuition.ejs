@@ -6,6 +6,7 @@
   <article class="panel">
     <div class="card-top"><span class="id-badge">ID <%= tuition.code %></span><span class="status status-<%= tuition.status %>"><%= tuition.status %></span></div>
     <h1><%= tuition.subject %></h1>
+    <p class="poster-link"><a class="btn btn-primary btn-xs" href="/admin/poster?code=<%= tuition.code %>"><%- include('../partials/icon', { name: 'image' }) %>Poster &amp; Facebook post</a></p>
     
     <!-- 1. Guardian Box & WhatsApp Options -->
     <div class="private-box">

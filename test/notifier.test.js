@@ -172,3 +172,19 @@ test('OWNER WHATSAPP: the whole guardian form and the whole tutor form reach the
   assert.match(t, /Tuition ID: 1001, 1002/); assert.match(t, /Phone: 01987654321/); assert.match(t, /SSC: Alpha School \(result GPA 5\.00\)/); assert.match(t, /HSC: Beta College/); assert.match(t, /Experience: 2 years/);
   await m.close();
 });
+
+test('TELEGRAM: the finished Facebook post comes below the private lines; the WhatsApp alert stays short', async () => {
+  const m = await mockServer((h) => (h.path === '/whatsapp.php' ? { type: 'text/html', body: 'Message queued' } : { body: '{"ok":true}' }));
+  const n = createNotifier({ config: makeConfig(m.url, { ownerSmsEnabled: false }), log: quiet });
+  const post = '━━━━\n🎓 টিউটর আবশ্যক\n📌 টিউশন কোড: #1001\n👉 আবেদন করুন: https://example.com/apply?code=1001\n━━━━';
+  n.guardianRequested({ code: 1001, subject: 'Math', classLabel: 'Class 9', areaLabel: 'Kolatoli', guardianName: 'Rahim', guardianPhone: '01712345678', extraLines: ['Subject: Math'], postText: post });
+  await settle(); await settle();
+  const tg = JSON.parse(m.hits.find((h) => h.path.endsWith('/sendMessage')).body).text;
+  const top = tg.indexOf('Phone: 01712345678'), mark = tg.indexOf('FACEBOOK POST'), start = tg.indexOf('🎓 টিউটর আবশ্যক');
+  assert.ok(top > -1 && mark > top && start > mark, 'private lines first, then the marker, then the post');
+  assert.ok(!tg.slice(start).includes('01712345678') && !tg.slice(start).includes('Rahim'), 'nothing private after the marker');
+  assert.ok(tg.endsWith(post), 'the post is the last part, so it is easy to select and copy');
+  const wa = m.hits.find((h) => h.path === '/whatsapp.php').query.text;
+  assert.ok(!wa.includes('টিউটর আবশ্যক') && wa.includes('Phone: 01712345678'), 'WhatsApp alert keeps the short English text');
+  await m.close();
+});

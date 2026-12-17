@@ -1,0 +1,45 @@
+<%- include('../partials/header', { pageTitle: 'Poster maker', noindex: true }) %>
+<link rel="stylesheet" href="/poster-maker.css?v=<%= assetVersion %>">
+<main id="main" class="container section">
+  <div class="page-head"><h1>Tuition poster maker<% if (prefill) { %>: #<%= prefill.code %><% } %></h1><p class="lead"><% if (prefill) { %>Made from tuition #<%= prefill.code %>. The guardian's name, mobile number and address are NOT on the poster or in the post. Check, then download the picture and copy the text.<% } else { %>Fill in a tuition, check the poster, download it as a picture for Facebook or WhatsApp. (To make one from a real request, open the tuition and press "Poster &amp; post".)<% } %></p></div>
+  <% if (prefill) { %><script type="application/json" id="poster-data"><%- JSON.stringify({ fields: prefill.fields }).replace(/</g, '\\u003c') %></script><% } %>
+  <div class="pm-wrap" id="poster-app" data-wa="<%= site.contactPhone %>" data-website="<%= siteHost %>" data-fee="<%= site.mediaFeePercent %>" data-email="<%= site.contactEmail || '' %>">
+    <section class="pm-panel">
+      <h2>Tuition details</h2>
+      <div class="pm-grid" id="form">
+      <div><label for="id">Tuition ID</label><input class="input" id="id" inputmode="numeric"></div>
+      <div><label for="days">Days per week</label><input class="input" id="days" inputmode="numeric"></div>
+      <div class="pm-wide"><label for="tutor">Tutor needed</label><input class="input" id="tutor"></div>
+      <div><label for="cls">Class</label><input class="input" id="cls"></div>
+      <div><label for="student">Number of students</label><input class="input" id="student" inputmode="numeric"></div>
+      <div><label for="sgender">Student is (Boy / Girl)</label><input class="input" id="sgender" list="gender-list"><datalist id="gender-list"><option value="Boy"><option value="Girl"><option value="Boys"><option value="Girls"></datalist></div>
+      <div><label for="dept">Preferred tutor department</label><input class="input" id="dept" list="dept-list"><datalist id="dept-list"><option value="Any Department"><option value="CSE"><option value="EEE"><option value="BBA"><option value="Physics"><option value="Chemistry"><option value="Mathematics"><option value="English"><option value="Bangla"><option value="Accounting"><option value="MBBS / Medical"></datalist></div>
+      <div class="pm-wide"><label for="subject">Subject</label><input class="input" id="subject"></div>
+      <div class="pm-wide"><label for="school">Student’s school / madrasah / college (optional, type or pick)</label><input class="input" id="school" list="school-list" autocomplete="off"><datalist id="school-list"><% schools.forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist></div>
+      <div><label for="salary">Salary (taka / month)</label><input class="input" id="salary" inputmode="numeric"></div>
+      <div><label for="time">Time</label><input class="input" id="time"></div>
+      <div class="pm-wide"><label for="location">Location</label><input class="input" id="location"></div>
+      <div class="pm-sep">Your business details (saved on this device, so you type them once)</div>
+      <div><label for="fee">Media fee (% of first month’s salary)</label><input class="input" id="fee" inputmode="numeric"></div>
+      <div><label for="wa">WhatsApp number</label><input class="input" id="wa" inputmode="numeric"></div>
+      <div class="pm-wide"><label for="website">Website</label><input class="input" id="website"></div>
+      <div class="pm-wide"><label for="email">Email (leave empty to hide)</label><input class="input" id="email" type="email"></div>
+      <div class="pm-wide"><label for="fb">Facebook page name</label><input class="input" id="fb"></div>
+      <div class="pm-wide"><label for="extra">Extra line under the media fee (optional)</label><input class="input" id="extra"></div>
+      </div>
+      <div class="pm-btns"><button class="btn btn-primary pm-go" id="dl" type="button">Download poster (PNG)</button><button class="btn btn-ghost" id="reset" type="button">Reset</button></div>
+      <p class="pm-note">The poster on the right changes as you type. Bangla or English both work. Your business details are remembered on this device. Nothing you type here is sent to the server.</p>
+    </section>
+    <section class="pm-panel"><canvas class="pm-canvas" id="c" width="1080" height="1350"></canvas></section>
+    <% if (prefill) { %>
+    <section class="pm-panel pm-full">
+      <h2>Facebook post (ready to copy)</h2>
+      <textarea class="input pm-post" id="post" rows="22" spellcheck="false"><%= prefill.post %></textarea>
+      <div class="pm-btns"><button class="btn btn-primary pm-go" id="copy" type="button">Copy text</button><a class="btn btn-ghost" href="<%= site.facebookUrl %>" target="_blank" rel="noopener">Open Facebook page</a></div>
+      <p class="pm-note">You can edit the text above before copying. Facebook posts: paste the text, then add the downloaded picture.</p>
+    </section>
+    <% } %>
+  </div>
+</main>
+<script src="/poster-maker.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/footer') %>
