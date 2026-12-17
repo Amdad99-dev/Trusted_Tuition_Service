@@ -1,7 +1,7 @@
 'use strict';
 const mongoose = require('mongoose');
 
-/** Tiny collection that hands out sequential numbers safely (used for tuition IDs: 1001, 1002, ...). */
+/** Tiny collection that hands out sequential numbers safely (used for tuition IDs: 101, 102, ...). */
 const counterSchema = new mongoose.Schema({
   _id: { type: String, required: true },
   seq: { type: Number, default: 0 },

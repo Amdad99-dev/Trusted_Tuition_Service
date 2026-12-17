@@ -210,7 +210,7 @@ test('SECURITY: saving a request writes ONLY encrypted phone/address; visitors c
       assert.ok(doc.guardianPhoneEnc.startsWith('v1.')); assert.equal(vault.decrypt(doc.guardianPhoneEnc), PHONE);
       assert.equal(vault.decrypt(doc.addressEnc), 'House 12 secret lane'); assert.equal(doc.guardianPhoneHash, vault.hash(PHONE));
     }
-    assert.equal(published.status, 'open'); assert.equal(published.code, 1001);
+    assert.equal(published.status, 'open'); assert.equal(published.code, 101);
     assert.equal(hostile.status, 'pending', 'status comes from the server setting only'); assert.equal(hostile.code, 1001, 'code comes from the counter only');
     // a tutor application too
     const origApp = require('../models/Application').create; let appDoc;

@@ -42,7 +42,7 @@ function createTuitionService({ vault }) {
       guardianPhoneEnc: vault.encrypt(guardianPhone),
       guardianPhoneHash: vault.hash(guardianPhone),
       addressEnc: address ? vault.encrypt(address) : undefined,
-      code: 1000 + seq,
+      code: 100 + seq,
       status: publish ? 'open' : 'pending', // a visitor can never choose the status
     });
   }
