@@ -271,11 +271,18 @@ test('facebook post: complete, in Bangla, with the apply link, WhatsApp group an
   const t = { code: 1001, classLevel: 'hsc', medium: 'bangla', subject: 'পদার্থবিজ্ঞান, রসায়ন', studentGender: 'female', tutorGender: 'any', tutorDepartment: 'Medical',
     area: 'Other', areaOther: 'তারাবনিয়ারছড়া', daysPerWeek: 4, preferredTime: 'বিকেল', salary: 7000, institution: 'কক্সবাজার সরকারি কলেজ',
     guardianName: 'Rahim', guardianPhone: '01712345678', address: 'Secret Road 12', details: 'call 01700000000' };
-  const o = { siteUrl: 'https://example.com/', whatsappGroupUrl: 'https://chat.whatsapp.com/ABC', facebookUrl: 'https://www.facebook.com/page', hotline: '01575866309', mediaFeePercent: 50 };
+  const o = { siteUrl: 'https://example.com/', hotline: '01575866309', mediaFeePercent: 50 };
   const post = buildPost(t, o);
   for (const want of ['টিউটর আবশ্যক', 'টিউশন কোড: #1001', 'এইচএসসি (বাংলা মাধ্যম)', 'বিষয়: পদার্থবিজ্ঞান, রসায়ন', 'শিক্ষার্থী: মেয়ে', 'পুরুষ / মহিলা', 'পছন্দের বিভাগ: Medical',
-    'লোকেশন: তারাবনিয়ারছড়া, কক্সবাজার', 'সপ্তাহে: ৪ দিন', 'সময়: বিকেল', 'সম্মানী: ৭,০০০ টাকা', 'মিডিয়া ফি: প্রথম মাসের বেতনের ৫০%', 'https://example.com/apply?code=1001',
-    'ওয়েবসাইট (সব আপডেট): https://example.com', 'https://chat.whatsapp.com/ABC', 'https://www.facebook.com/page', '01575-866309', '#TrustedTuitionService']) assert.ok(post.includes(want), want);
+    'লোকেশন: তারাবনিয়ারছড়া, কক্সবাজার', 'সপ্তাহে: ৪ দিন', 'সময়: বিকেল', 'সম্মানী: ৭,০০০ টাকা', 'মিডিয়া ফি: প্রথম মাসের বেতনের ৫০%',
+    '১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #1001 দিয়ে ফর্ম পূরণ করুন\n\nআপনার ডিটেইলস দেখে আমরা আপনাকে মেসেজ / ফোন করব।',
+    '👉 আবেদন করুন: https://example.com/apply?code=1001', '🌐 ওয়েবসাইট (সব আপডেট): https://example.com',
+    '🔔 নতুন টিউশনের খবর সবার আগে পেতে:',
+    '📢 WhatsApp গ্রুপে Join করুন: https://chat.whatsapp.com/HSoDR9mLwbKCDeSA3TKwsZ?s=cl&p=a&iam=2',
+    '📘 ফেসবুক পেজ Follow করুন: https://www.facebook.com/profile.php?id=61593080285593',
+    '☎️ হটলাইন / WhatsApp: 01575-866309', '#TrustedTuitionService', '#কক্সবাজার_টিউশন']) assert.ok(post.includes(want), want);
+  assert.ok(!post.includes('কমেন্টে বা ইনবক্সে'), 'the old sentence is gone');
+  assert.ok(post.indexOf('🌐') < post.indexOf('📢') && post.indexOf('📢') < post.indexOf('📘') && post.indexOf('📘') < post.indexOf('☎️') && post.indexOf('☎️') < post.indexOf('#TrustedTuitionService'), 'order: website, WhatsApp group, Facebook page, hotline, hashtags');
   const poster = JSON.stringify(posterFields(t));
   for (const secret of ['01712345678', 'Rahim', 'Secret Road', '01700000000']) assert.ok(!post.includes(secret) && !poster.includes(secret), 'private: ' + secret);
   assert.equal(posterFields(t).tutor, 'Male / Female Tutor Required'); assert.equal(posterFields(t).sgender, 'Girl');

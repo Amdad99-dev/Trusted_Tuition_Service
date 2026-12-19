@@ -6,6 +6,12 @@
  */
 const { optionLabel } = require('./options');
 
+// The two "must" links of the post. They live here (not in another file), so the post is always complete.
+// They can be changed on the server with WHATSAPP_GROUP_URL and POST_FACEBOOK_URL.
+const DEFAULT_WA_GROUP = 'https://chat.whatsapp.com/HSoDR9mLwbKCDeSA3TKwsZ?s=cl&p=a&iam=2';
+const DEFAULT_FB_PAGE = 'https://www.facebook.com/profile.php?id=61593080285593';
+const HASHTAGS = '#TrustedTuitionService #CoxsBazarTuition #কক্সবাজার_টিউশন #CoxsBazar #HomeTutor #TuitionAvailable #টিউটর_চাই #গৃহশিক্ষক';
+
 const one = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const bnNum = (n) => { try { return Number(n).toLocaleString('bn-BD'); } catch (e) { return String(n); } };
 const hotline = (p) => (/^01\d{9}$/.test(p || '') ? `${p.slice(0, 5)}-${p.slice(5)}` : one(p));
@@ -42,14 +48,16 @@ function buildPost(t, o = {}) {
     `🤝 মিডিয়া ফি: ${fee}`,
     bar,
     '✅ আবেদন করবেন যেভাবে:',
-    `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} দিয়ে ফর্ম পূরণ করুন\nকমেন্টে বা ইনবক্সে লেখার দরকার নেই। নির্বাচিত হলে আমরা আপনাকে ফোন করব।`,
+    `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} দিয়ে ফর্ম পূরণ করুন\n\nআপনার ডিটেইলস দেখে আমরা আপনাকে মেসেজ / ফোন করব।`,
     site ? `👉 আবেদন করুন: ${site}/apply?code=${t.code}` : '',
     bar,
-    site ? `🌐 ওয়েবসাইট (সব আপডেট): ${site}` : '',
-    o.whatsappGroupUrl ? `💬 WhatsApp গ্রুপ: ${one(o.whatsappGroupUrl)}` : '',
-    o.facebookUrl ? `📘 ফেসবুক পেজ: ${one(o.facebookUrl)}` : '',
-    o.hotline ? `☎️ হটলাইন / WhatsApp: ${hotline(o.hotline)}` : '',
-    '#TrustedTuitionService #CoxsBazarTuition #টিউশন',
+    [
+      site ? `🌐 ওয়েবসাইট (সব আপডেট): ${site}` : '',
+      // short invitations next to the links. Facebook Pages have a "Follow" button now (the old "Like" button is gone)
+      `🔔 নতুন টিউশনের খবর সবার আগে পেতে:\n📢 WhatsApp গ্রুপে Join করুন: ${one(process.env.WHATSAPP_GROUP_URL) || DEFAULT_WA_GROUP}\n📘 ফেসবুক পেজ Follow করুন: ${one(process.env.POST_FACEBOOK_URL) || DEFAULT_FB_PAGE}`,
+      `☎️ হটলাইন / WhatsApp: ${hotline(o.hotline || process.env.CONTACT_PHONE || '01575866309')}`,
+    ].filter(Boolean).join('\n\n'),
+    `\n${HASHTAGS}`,
   ];
   return lines.filter(Boolean).join('\n');
 }
