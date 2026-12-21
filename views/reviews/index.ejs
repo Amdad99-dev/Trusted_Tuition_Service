@@ -1,0 +1,66 @@
+<%- include('../partials/header', { pageTitle: t('rv.title'), description: t('rv.subtitle') }) %>
+<main id="main" class="container section narrow-lg">
+  <div class="page-head">
+    <h1><%= t('rv.title') %></h1>
+    <p class="lead"><%= t('rv.subtitle') %></p>
+  </div>
+
+  <% if (thanks === 'verified') { %><div class="alert alert-ok" role="status"><%= t('rv.thanksVerified') %></div>
+  <% } else if (thanks === '1') { %><div class="alert alert-ok" role="status"><%= t('rv.thanks') %></div><% } %>
+
+  <% const all = summary.all; %>
+  <section class="panel rating-summary">
+    <% if (all.count) { %>
+      <div class="rating-big">
+        <strong class="rating-big-num"><%= ratingNumber(all.average) %><span class="rating-of"><%= t('rv.outOf') %></span></strong>
+        <div class="stars stars-big" aria-hidden="true"><%= stars(all.average) %></div>
+        <p class="muted"><%= t('rv.count', { n: all.count }) %></p>
+      </div>
+      <ul class="rating-bars">
+        <% [5, 4, 3, 2, 1].forEach(function (s) { %>
+        <li>
+          <span class="bar-label"><%= digits(s) %> ★</span>
+          <span class="bar"><span class="bar-fill <%= barClass(all.dist[s], all.count) %>"></span></span>
+          <span class="bar-count"><%= n(all.dist[s]) %></span>
+        </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p class="rating-empty"><%= t('rv.none') %></p>
+    <% } %>
+    <%- include('../partials/fb-rating') %>
+    <%- include('../partials/fb-rate-cta') %>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <% [['', 'rv.tabAll', summary.all.count], ['guardian', 'rv.tabGuardians', summary.guardian.count], ['teacher', 'rv.tabTeachers', summary.teacher.count]].forEach(function (tab) { %>
+      <a class="tab<%= role === tab[0] ? ' active' : '' %>" href="/reviews<%= buildQuery({ role: tab[0] }) %>"><%= t(tab[1]) %> <span class="count"><%= n(tab[2]) %></span></a>
+    <% }) %>
+  </div>
+
+  <% if (items.length) { %>
+    <div class="review-list">
+      <% items.forEach(function (r) { %><%- include('../partials/review-card', { r: r }) %><% }) %>
+    </div>
+    <%- include('../partials/pagination', { basePath: '/reviews' }) %>
+  <% } else { %>
+    <div class="empty"><p><%= t('rv.none') %></p></div>
+  <% } %>
+
+  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert"><%= t('req.fixErrors') %></div><% } %>
+  <form class="panel form-grid" method="post" action="/reviews" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <h2 class="form-section field-wide"><%= t('rv.formTitle') %></h2>
+    <p class="muted field-wide"><%= t('rv.formNote') %></p>
+    <%- include('../partials/star-input') %>
+    <%- include('../partials/field', { f: { name: 'role', label: 'rv.yourRole', type: 'select', required: true, options: [{ value: 'guardian', label: t('rv.roleGuardian') }, { value: 'teacher', label: t('rv.roleTeacher') }, { value: 'guest', label: t('rv.roleGuest') }] } }) %>
+    <%- include('../partials/field', { f: { name: 'reviewerName', label: 'rv.name', maxlength: 40, hint: 'rv.nameHint', autocomplete: 'name' } }) %>
+    <div class="field field-wide"><label class="check"><input type="checkbox" name="showName" value="1"<%= values.showName ? ' checked' : '' %>><span><%= t('rv.showName') %></span></label></div>
+    <%- include('../partials/field', { f: { name: 'comment', label: 'rv.comment', type: 'textarea', rows: 4, maxlength: 600, placeholder: 'rv.commentPh', wide: true } }) %>
+    <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('rv.submit') %></button></div>
+  </form>
+
+  <p class="center"><a href="/suggest"><%= t('rv.suggestLink') %> →</a></p>
+</main>
+<%- include('../partials/footer') %>

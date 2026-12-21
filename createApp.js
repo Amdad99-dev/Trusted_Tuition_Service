@@ -17,12 +17,19 @@ const { createPublicController } = require('./controllers/publicController');
 const { createAdminController } = require('./controllers/adminController');
 const { createPublicRouter } = require('./routes/publicRoutes');
 const { createAdminRouter } = require('./routes/adminRoutes');
+const { createReviewController } = require('./controllers/reviewController');
+const { createEditController } = require('./controllers/editController');
+const { createReviewRouter, mountAdminExtras } = require('./routes/reviewRoutes');
+const { createRatingInvites } = require('./services/ratingInvites');
+const { createWhatsAppCloud } = require('./services/whatsappCloud');
+const { createFacebookRating } = require('./services/facebookRating');
+const logger = require('./logger');
 
 /**
  * Builds the Express app. `services`, `isDbReady` and `notifier` can be replaced in tests,
  * so the whole website can be tested without a real database or real SMS gateways.
  */
-function createApp({ config, services, isDbReady, notifier = silentNotifier }) {
+function createApp({ config, services, isDbReady, notifier = silentNotifier, whatsappCloud = createWhatsAppCloud({ config }), facebookRating = createFacebookRating({ config }) }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -64,10 +71,25 @@ function createApp({ config, services, isDbReady, notifier = silentNotifier }) {
   });
 
   const db = requireDb(config, isDbReady);
-  const publicController = createPublicController({ tuitions: services.tuitions, applications: services.applications, config, notifier });
-  const adminController = createAdminController({ config, tuitions: services.tuitions, applications: services.applications, notifier });
+  const publicController = createPublicController({ tuitions: services.tuitions, applications: services.applications, reviews: services.reviews, facebookRating, config, notifier });
 
-  app.use('/admin', createAdminRouter({ controller: adminController, guard: requireAdmin(config), db, loginLimiter }));
+  // Ratings & reviews, rating invites, suggestions, owner edit forms (all optional: the site runs without them)
+  const ratings = services.reviews
+    ? createRatingInvites({ reviews: services.reviews, tuitions: services.tuitions, applications: services.applications, config, whatsappCloud, log: logger })
+    : null;
+  const adminController = createAdminController({
+    config, tuitions: services.tuitions, applications: services.applications, notifier, ratings, reviews: services.reviews, suggestions: services.suggestions, facebookRating,
+  });
+  const editController = createEditController({ config, tuitions: services.tuitions, applications: services.applications, reviews: services.reviews, facebookRating, notifier });
+  const reviewController = services.reviews && services.suggestions
+    ? createReviewController({ reviews: services.reviews, suggestions: services.suggestions, ratings, facebookRating, config })
+    : null;
+
+  app.use('/admin', createAdminRouter({
+    controller: adminController, guard: requireAdmin(config), db, loginLimiter,
+    extend: (router) => mountAdminExtras(router, { reviewController, editController, db }),
+  }));
+  if (reviewController) app.use('/', createReviewRouter({ controller: reviewController, db, formLimiter }));
   app.use('/', createPublicRouter({ controller: publicController, db, formLimiter, pageCache: createPageCache({ ttlMs: config.pageCacheMs }) }));
 
   app.use(createNotFound(config));

@@ -6,7 +6,7 @@
   <article class="panel">
     <div class="card-top"><span class="id-badge">ID <%= tuition.code %></span><span class="status status-<%= tuition.status %>"><%= tuition.status %></span></div>
     <h1><%= tuition.subject %></h1>
-    <p class="poster-link"><a class="btn btn-primary btn-xs" href="/admin/poster?code=<%= tuition.code %>"><%- include('../partials/icon', { name: 'image' }) %>Poster &amp; Facebook post</a></p>
+    <p class="poster-link"><a class="btn btn-primary btn-xs" href="/admin/poster?code=<%= tuition.code %>"><%- include('../partials/icon', { name: 'image' }) %>Poster &amp; Facebook post</a> <a class="btn btn-ghost btn-xs" href="/admin/tuitions/<%= tuition.code %>/edit">✏️ Edit full form</a></p>
     
     <!-- 1. Guardian Box & WhatsApp Options -->
     <div class="private-box">
@@ -77,6 +77,34 @@
     </div>
   </article>
 
+  <% if (locals.ratingPanel) { const rp = ratingPanel; %>
+  <!-- Rating links: made when the tuition is marked as filled -->
+  <section class="panel" id="ratings">
+    <h2>Rating links (WhatsApp)</h2>
+    <p class="muted small">Made when you mark a tuition as filled: one link for the guardian and one for the selected tutor. Each link works once and expires after <%= rp.ttlDays %> days. <%= rp.cloudEnabled ? 'Automatic sending with the WhatsApp Cloud API is ON; the buttons below still work if it fails.' : 'Copy the message or tap the WhatsApp button.' %></p>
+    <% rp.items.forEach(function (it) { const label = it.role === 'guardian' ? 'Guardian' : 'Teacher'; const stateText = { ok: 'Active', used: 'Rated', expired: 'Expired', none: 'Not created' }[it.state]; %>
+    <div class="app-card">
+      <div class="card-top"><strong><%= label %></strong><span class="status status-rating-<%= it.state %>"><%= stateText %></span></div>
+      <% if (it.state === 'none') { %>
+        <p class="muted small"><%= it.role === 'teacher' && rp.teacherMissing ? 'No tutor is marked "selected" yet. Accept a tutor below, then press "Create new links".' : 'No link yet. Press "Create new links".' %></p>
+      <% } else { %>
+        <p class="small">Expires <%= formatDate(it.expiresAt, true) %><% if (it.usedAt) { %> · rated on <%= formatDate(it.usedAt, true) %><% } %></p>
+        <% if (it.lastSend && it.lastSend.at) { %><p class="small sms-note <%= it.lastSend.ok ? 'sms-ok' : 'sms-bad' %>"><%= it.lastSend.ok ? 'Sent automatically on WhatsApp' : 'Automatic WhatsApp NOT sent: ' + (it.lastSend.error || 'unknown reason') %></p><% } %>
+        <textarea class="input" id="msg-<%= it.role %>" rows="10" readonly><%= it.message %></textarea>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost btn-xs" data-copy="msg-<%= it.role %>">📋 Copy message</button>
+          <a class="btn btn-xs btn-primary" href="<%= it.waHref %>" target="_blank" rel="noopener">💬 Open in WhatsApp</a>
+        </div>
+      <% } %>
+    </div>
+    <% }) %>
+    <form method="post" action="/admin/tuitions/<%= tuition.code %>/rating-links" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-ghost btn-sm" type="submit" data-confirm="Create new rating links? The old links that were not used yet will stop working.">Create new links</button>
+    </form>
+  </section>
+  <% } %>
+
   <!-- 2. Tutor Applications & WhatsApp Options -->
   <section class="panel">
     <h2>Tutor applications (<%= apps.length %>)</h2>
@@ -107,7 +135,7 @@
       </p>
 
       <div class="whatsapp-options">
-        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent('আসসালামু আলাইকুম ' + a.tutorName + ', Trusted Tuition Service থেকে বলছি। আপনার টিউশন আবেদন আইডি ' + tuition.code + ' সম্পর্কে...') %>" target="_blank" class="btn btn-xs btn-primary">
+        <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent(tutorChatText(a.tutorName, tuition.code)) %>" target="_blank" class="btn btn-xs btn-primary">
           💬 Chat with Tutor
         </a>
         <a href="https://wa.me/88<%= a.tutorPhone.replace(/\D/g, '').replace(/^88/, '') %>?text=<%= encodeURIComponent(confirmWaText) %>" target="_blank" class="btn btn-xs btn-ghost">
@@ -128,6 +156,7 @@
         <p class="small sms-note <%= a.lastSms.ok ? 'sms-ok' : 'sms-bad' %>"><%= a.lastSms.ok ? 'SMS sent to the tutor' : 'SMS NOT sent: ' + (a.lastSms.error || 'unknown reason') %> · <%= formatDate(a.lastSms.at, true) %></p>
       <% } %>
       <div class="actions">
+        <a class="btn btn-ghost btn-xs" href="/admin/applications/<%= a._id %>/edit">✏️ Edit form</a>
         <form method="post" action="/admin/applications/<%= a._id %>/accept" class="inline-form">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button class="btn btn-primary btn-xs" type="submit" data-confirm="Accept this tutor? An SMS with the tuition location and the guardian's name and mobile number will be sent to the tutor.">

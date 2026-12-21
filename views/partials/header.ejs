@@ -37,6 +37,8 @@
       <% if (locals.isAdmin) { %>
         <a href="/admin" class="<%= currentPath === '/' ? 'active' : '' %>">Dashboard</a>
         <a href="/admin/poster" class="<%= currentPath === '/admin/poster' ? 'active' : '' %>">Poster maker</a>
+        <a href="/admin/reviews" class="<%= currentPath.startsWith('/admin/reviews') ? 'active' : '' %>">Reviews</a>
+        <a href="/admin/suggestions" class="<%= currentPath.startsWith('/admin/suggestions') ? 'active' : '' %>">Suggestions</a>
         <a href="/" target="_blank" rel="noopener">View site</a>
         <form action="/admin/logout" method="post" class="inline-form">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -46,6 +48,7 @@
         <a href="/" class="<%= currentPath === '/' ? 'active' : '' %>"><%= t('nav.home') %></a>
         <a href="/tuitions" class="<%= currentPath.startsWith('/tuitions') ? 'active' : '' %>"><%= t('nav.tuitions') %></a>
         <a href="/apply" class="<%= currentPath.startsWith('/apply') ? 'active' : '' %>"><%= t('nav.tutorForm') %></a>
+        <a href="/reviews" class="<%= currentPath.startsWith('/reviews') ? 'active' : '' %>"><%= t('nav.reviews') %></a>
         <a href="/contact" class="<%= currentPath === '/contact' ? 'active' : '' %>"><%= t('nav.contact') %></a>
         <a class="lang-switch" href="/lang/<%= otherLang %>?next=<%= encodeURIComponent(currentUrl) %>" lang="<%= otherLang %>"><%= t('nav.langSwitch') %></a>
         <a class="btn btn-accent btn-sm" href="/request"><%= t('nav.request') %></a>

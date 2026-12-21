@@ -132,6 +132,22 @@ function createTuitionService({ vault }) {
     return reveal(await Tuition.findOne({ code }).select(Tuition.PRIVATE_FIELDS).lean());
   }
 
+  /**
+   * Owner edit of a whole request. Only the form fields change: code, status and createdAt stay as they are.
+   * Phone and address are re-encrypted. Returns the readable request (admin only) or null.
+   */
+  async function adminUpdate(code, data) {
+    const { guardianPhone, address, ...rest } = data;
+    const $set = { ...rest, guardianPhoneEnc: vault.encrypt(guardianPhone), guardianPhoneHash: vault.hash(guardianPhone) };
+    const update = { $set };
+    if (address) $set.addressEnc = vault.encrypt(address);
+    else update.$unset = { addressEnc: '' };
+    const doc = await Tuition.findOneAndUpdate({ code }, update, { returnDocument: 'after', runValidators: true })
+      .select(Tuition.PRIVATE_FIELDS)
+      .lean();
+    return reveal(doc);
+  }
+
   function setStatus(code, status) {
     if (!TUITION_STATUSES.includes(status)) return Promise.resolve(null);
     return Tuition.findOneAndUpdate(
@@ -149,7 +165,7 @@ function createTuitionService({ vault }) {
 
   return {
     create, findRecentDuplicate, listPublic, latestOpen, getPublicByCode, findOpenByCodes, countByStatus,
-    adminList, adminGetByCode, setStatus, remove, PER_PAGE, ADMIN_PER_PAGE,
+    adminList, adminGetByCode, adminUpdate, setStatus, remove, PER_PAGE, ADMIN_PER_PAGE,
   };
 }
 

@@ -1,0 +1,28 @@
+<%- include('../partials/header', { pageTitle: 'Edit tutor form', noindex: true }) %>
+<main id="main" class="container section narrow">
+  <a class="back-link" href="/admin/tuitions/<%= app.tuitionCode %>">← Back to tuition <%= app.tuitionCode %></a>
+  <div class="page-head">
+    <h1>Edit tutor form <span class="id-badge">ID <%= app.tuitionCode %></span></h1>
+    <p class="muted">Fix anything the tutor wrote wrongly. The tuition ID and the status of this application do not change.</p>
+  </div>
+  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert">Please fix the highlighted fields.</div><% } %>
+
+  <form class="panel form-grid" method="post" action="/admin/applications/<%= app._id %>/edit" data-once novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/field', { f: { name: 'tutorName', label: 'Tutor name', required: true, maxlength: 80 } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'Tutor mobile number', type: 'tel', required: true, maxlength: 11, inputmode: 'numeric', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'university', label: 'College / University', required: true, maxlength: 150 } }) %>
+    <%- include('../partials/field', { f: { name: 'department', label: 'Department', required: true, maxlength: 100 } }) %>
+    <%- include('../partials/field', { f: { name: 'location', label: 'Tutor location (area)', required: true, maxlength: 80, wide: true } }) %>
+    <%- include('../partials/field', { f: { name: 'sscSchool', label: 'SSC school', required: true, maxlength: 150 } }) %>
+    <%- include('../partials/field', { f: { name: 'sscResult', label: 'SSC result (GPA 1.00 to 5.00)', required: true, maxlength: 30 } }) %>
+    <%- include('../partials/field', { f: { name: 'hscCollege', label: 'HSC college', required: true, maxlength: 150 } }) %>
+    <%- include('../partials/field', { f: { name: 'hscResult', label: 'HSC result (GPA 1.00 to 5.00)', required: true, maxlength: 30 } }) %>
+    <%- include('../partials/field', { f: { name: 'experience', label: 'Experience', required: true, maxlength: 200, wide: true } }) %>
+    <div class="field field-wide actions">
+      <button class="btn btn-primary btn-lg" type="submit">Save changes</button>
+      <a class="btn btn-ghost btn-lg" href="/admin/tuitions/<%= app.tuitionCode %>">Cancel</a>
+    </div>
+  </form>
+</main>
+<%- include('../partials/footer') %>

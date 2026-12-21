@@ -20,6 +20,12 @@ const trimUrl = (u) => one(u).replace(/\/+$/, '');
 const place = (t, lang) => (t.area === 'Other' && t.areaOther ? one(t.areaOther) : optionLabel('areas', t.area, lang));
 
 const TUTOR_BN = { any: 'পুরুষ / মহিলা', male: 'পুরুষ শিক্ষক', female: 'মহিলা শিক্ষক' };
+// who is invited to apply / asked to share: teachers (boy student wants a male tutor), women teachers, or both
+const WHO_APPLY = { any: 'শিক্ষক/ শিক্ষিকাগণ', male: 'শিক্ষকগণ', female: 'শিক্ষিকাগণ' };
+const WHO_FRIENDS = { any: 'শিক্ষক/ শিক্ষিকা বন্ধুদের', male: 'শিক্ষক বন্ধুদের', female: 'শিক্ষিকা বন্ধুদের' };
+const bnStars = (v) => { const n = Math.max(0, Math.min(5, Math.round(Number(v) || 0))); return '★'.repeat(n) + '☆'.repeat(5 - n); };
+const bnRating = (v) => { try { return Number(v).toLocaleString('bn-BD', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); } catch (e) { return String(v); } };
+
 const TUTOR_EN = { any: 'Male / Female Tutor Required', male: 'Male Tutor Required', female: 'Female Tutor Required' };
 const STUDENT_BN = { male: 'ছেলে', female: 'মেয়ে' };
 
@@ -47,12 +53,15 @@ function buildPost(t, o = {}) {
     `💸 সম্মানী: ${bnNum(t.salary)} টাকা (মাসিক)`,
     `🤝 মিডিয়া ফি: ${fee}`,
     bar,
-    '✅ আবেদন করবেন যেভাবে:',
+    `✅ পড়াতে আগ্রহী ${WHO_APPLY[t.tutorGender] || WHO_APPLY.any} আবেদন করবেন যেভাবে:`,
     `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} দিয়ে ফর্ম পূরণ করুন\n\nআপনার ডিটেইলস দেখে আমরা আপনাকে মেসেজ / ফোন করব।`,
     site ? `👉 আবেদন করুন: ${site}/apply?code=${t.code}` : '',
+    `👥 টিউশনটি আপনার পরিচিত ${WHO_FRIENDS[t.tutorGender] || WHO_FRIENDS.any} কাছেও শেয়ার করে দিন, কেউ আগ্রহী হলে সহজেই আবেদন করতে পারবেন। 🙏`,
     bar,
     [
       site ? `🌐 ওয়েবসাইট (সব আপডেট): ${site}` : '',
+      // website rating (only when there are approved reviews): `o.rating` = { average, count }
+      o.rating && o.rating.count ? `⭐ আমাদের রেটিং: ${bnStars(o.rating.average)} ${bnRating(o.rating.average)}/৫ (${bnNum(o.rating.count)} জন)${site ? `\n👉 রিভিউ দেখুন: ${site}/reviews` : ''}` : '',
       // short invitations next to the links. Facebook Pages have a "Follow" button now (the old "Like" button is gone)
       `🔔 নতুন টিউশনের খবর সবার আগে পেতে:\n📢 WhatsApp গ্রুপে Join করুন: ${one(process.env.WHATSAPP_GROUP_URL) || DEFAULT_WA_GROUP}\n📘 ফেসবুক পেজ Follow করুন: ${one(process.env.POST_FACEBOOK_URL) || DEFAULT_FB_PAGE}`,
       `☎️ হটলাইন / WhatsApp: ${hotline(o.hotline || process.env.CONTACT_PHONE || '01575866309')}`,

@@ -20,10 +20,11 @@
           </div>
         </div>
       </div>
-      <% if (counts.open > 0 || counts.filled > 0) { %>
+      <% const filledShown = typeof filledTotal === 'number' ? filledTotal : counts.filled; %>
+      <% if (counts.open > 0 || filledShown > 0) { %>
       <ul class="stats">
         <li><strong><%= n(counts.open) %></strong><span><%= t('home.statOpen') %></span></li>
-        <% if (counts.filled > 0) { %><li><strong><%= n(counts.filled) %></strong><span><%= t('home.statFilled') %></span></li><% } %>
+        <% if (filledShown > 0) { %><li><strong><%= n(filledShown) %></strong><span><%= t('home.statFilled') %></span></li><% } %>
       </ul>
       <% } %>
       </div>
@@ -47,6 +48,24 @@
     <% } else { %>
       <p class="empty"><%= t('home.noneYet') %></p>
     <% } %>
+  </section>
+
+  <section class="container section">
+    <div class="rating-strip">
+      <div>
+        <strong><%= t('rv.homeTitle') %></strong>
+        <% if (locals.ratingSummary && ratingSummary.count) { %>
+          <p class="rating-line"><%- include('partials/stars', { value: ratingSummary.average }) %> <span class="muted">(<%= t('rv.count', { n: ratingSummary.count }) %>)</span></p>
+        <% } else { %>
+          <p class="muted"><%= t('rv.none') %></p>
+        <% } %>
+        <%- include('partials/fb-rating') %>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary btn-sm" href="/reviews"><%= t('rv.seeAll') %></a>
+        <a class="btn btn-accent btn-sm" href="/reviews#rate"><%= t('rv.rateUs') %></a>
+      </div>
+    </div>
   </section>
 
   <section class="section container" id="how">

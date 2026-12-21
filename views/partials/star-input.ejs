@@ -1,0 +1,10 @@
+<% /* 1-5 star picker without JavaScript. expects: errors, values. Stars are listed 5..1 and shown reversed, so "pick 4" lights stars 1-4. */ %>
+<div class="field field-wide<%= errors.rating ? ' has-error' : '' %>" id="rate">
+  <span class="label" id="rate-label"><%= t('rv.rating') %></span>
+  <div class="star-input" role="radiogroup" aria-labelledby="rate-label">
+    <% [5, 4, 3, 2, 1].forEach(function (s) { %>
+      <input type="radio" id="rate-<%= s %>" name="rating" value="<%= s %>"<%= String(values.rating) === String(s) ? ' checked' : '' %>><label for="rate-<%= s %>" title="<%= digits(s) %>"><span class="sr-only"><%= t('rv.starsLabel', { n: digits(s) }) %></span>★</label>
+    <% }) %>
+  </div>
+  <% if (errors.rating) { %><p class="field-error" role="alert"><%= t(errors.rating.key, errors.rating.params) %></p><% } %>
+</div>

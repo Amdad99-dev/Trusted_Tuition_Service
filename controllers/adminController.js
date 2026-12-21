@@ -5,6 +5,7 @@ const { safeNext, buildQuery } = require('../utils/text');
 const { TUITION_STATUSES, APPLICATION_STATUSES, optionLabel } = require('../utils/options');
 const { whatsappLink, telLink, formatBdMobile } = require('../utils/phone');
 const { guardianMenu, tutorMenu } = require('../utils/messages');
+const { tutorSelectedChatText, websiteRating } = require('../utils/ratingMessages');
 const { institutionIndex } = require('../utils/pickLists');
 const { buildPost, posterFields, siteBase } = require('../utils/facebookPost');
 const { buildLocals } = require('../i18n');
@@ -21,6 +22,10 @@ const FLASH = {
   'app-deleted': 'Application deleted.',
   'accepted-sms': 'Tutor accepted. SMS sent with the tuition ID, location and guardian number.',
   'accepted-smsfail': 'Tutor marked as selected, but the SMS could NOT be sent (see the note on the tutor card). Please call the tutor yourself.',
+  edited: 'Tuition request updated everywhere: database, website, poster and Telegram.',
+  'app-edited': 'Tutor form updated.',
+  'links-new': 'New rating links created. The old unused links no longer work.',
+  'links-fail': 'Could not create the rating links. Please try again.',
   'accepted-nosms': 'Tutor marked as selected. SMS is not set up on this server, so use the tutor\'s WhatsApp button ("Send full guardian details") or call the tutor yourself.',
   logout: 'You have been signed out.',
 };
@@ -30,8 +35,14 @@ const parseCode = (raw) => (/^\d{1,9}$/.test(String(raw)) ? Number(raw) : null);
 const parsePage = (raw) => { const n = parseInt(raw, 10); return Number.isInteger(n) && n > 0 && n <= 100000 ? n : 1; };
 const flashOf = (q) => (typeof q === 'string' && FLASH[q] ? FLASH[q] : '');
 
-function createAdminController({ config, tuitions, applications, notifier = silentNotifier }) {
-  const helpers = { whatsappLink, telLink, formatBdMobile, waGuardianMenu: guardianMenu, waTutorMenu: tutorMenu };
+/** `ratings` (optional): { issue(code, opts), panel(tuition, apps, opts) } from services/ratingInvites.js. `reviews` / `suggestions` only give the dashboard its counters. */
+function createAdminController({ config, tuitions, applications, notifier = silentNotifier, ratings = null, reviews = null, suggestions = null, facebookRating = null }) {
+  const helpers = {
+    whatsappLink, telLink, formatBdMobile, waGuardianMenu: guardianMenu, waTutorMenu: tutorMenu,
+    tutorChatText: (name, code) => tutorSelectedChatText({ name, code, hotline: config.site.contactPhone }), // "Chat with Tutor" opener
+  };
+  const ratingBase = (req) => siteBase(config.appBaseUrl || config.site.url, req);
+  const quiet = async (fn, fallback) => { try { return await fn(); } catch (e) { return fallback; } };
 
   return {
     // The admin panel is English-only, whatever language the visitor picked for the public site.
@@ -81,12 +92,16 @@ function createAdminController({ config, tuitions, applications, notifier = sile
         applications.countNew(),
         tuitions.adminList({ status, q, page: parsePage(req.query.page) }),
       ]);
+      const [pendingReviews, unreadSuggestions] = await Promise.all([
+        reviews ? quiet(() => reviews.countPending(), 0) : 0,
+        suggestions ? quiet(async () => (await suggestions.countByStatus()).unread, 0) : 0,
+      ]);
       const stats = await applications.statsByTuition(list.items.map((t) => t._id));
       // Tutors who applied (only for requests that have some): used by the guardian's WhatsApp menu.
       const withTutors = list.items.filter((t) => stats[String(t._id)]).map((t) => t._id);
       const tutorsByTuition = await applications.listForTuitions(withTutors, 8);
       res.render('admin/dashboard', {
-        counts, newApplications, ...list, stats, tutorsByTuition, status, q,
+        counts, newApplications, pendingReviews, unreadSuggestions, ...list, stats, tutorsByTuition, status, q,
         baseQuery: { status, q }, buildQuery, flash: flashOf(req.query.ok), noindex: true,
       });
     },
@@ -96,7 +111,9 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       const tuition = code && (await tuitions.adminGetByCode(code));
       if (!tuition) return next();
       const apps = await applications.listForTuition(tuition._id);
-      res.render('admin/tuition', { tuition, apps, flash: flashOf(req.query.ok), noindex: true });
+      // rating links are shown only once the tuition is filled
+      const ratingPanel = ratings && tuition.status === 'filled' ? await quiet(() => ratings.panel(tuition, apps, { base: ratingBase(req) }), null) : null;
+      res.render('admin/tuition', { tuition, apps, ratingPanel, flash: flashOf(req.query.ok), noindex: true });
     },
 
     async setTuitionStatus(req, res, next) {
@@ -105,6 +122,8 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       if (!code || !TUITION_STATUSES.includes(status)) return next();
       const updated = await tuitions.setStatus(code, status);
       if (!updated) return next();
+      // "Fill up": the guardian and the selected tutor each get a one-time rating link (never blocks or breaks the status change)
+      if (status === 'filled' && ratings) await ratings.issue(code, { base: ratingBase(req) });
       const flash = status === 'open' && req.body.reopen ? 'reopened' : STATUS_FLASH[status];
       const back = safeNext(req.body.next, '/admin') || `/admin/tuitions/${code}`;
       const sep = back.includes('?') ? '&' : '?';
@@ -168,7 +187,7 @@ function createAdminController({ config, tuitions, applications, notifier = sile
         prefill = {
           code: tuition.code,
           fields: posterFields(tuition),
-          post: buildPost(tuition, { siteUrl: siteBase(site.url, req), whatsappGroupUrl: site.whatsappGroupUrl, facebookUrl: site.facebookUrl, hotline: site.contactPhone, mediaFeePercent: site.mediaFeePercent }),
+          post: buildPost(tuition, { rating: await websiteRating(reviews, facebookRating), siteUrl: siteBase(site.url, req), whatsappGroupUrl: site.whatsappGroupUrl, facebookUrl: site.facebookUrl, hotline: site.contactPhone, mediaFeePercent: site.mediaFeePercent }),
         };
       }
       const siteHost = siteBase(config.site.url, req).replace(/^https?:\/\//, '');   // shown on the poster (SITE_URL, or the address you opened this page with)

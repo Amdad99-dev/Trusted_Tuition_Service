@@ -3,6 +3,8 @@ const { createVault } = require('../utils/crypto');
 const { createCache } = require('./cache');
 const { createTuitionService } = require('./tuitionService');
 const { createApplicationService } = require('./applicationService');
+const { createReviewService } = require('./reviewService');
+const { createSuggestionService } = require('./suggestionService');
 
 /**
  * Builds the services the website uses.
@@ -12,6 +14,8 @@ const { createApplicationService } = require('./applicationService');
 function createServices({ config, vault = createVault(config.dataKey), cacheTtlMs = 10000 }) {
   const raw = createTuitionService({ vault });
   const applications = createApplicationService({ vault });
+  const rawReviews = createReviewService({ vault });
+  const suggestions = createSuggestionService();
   const cache = createCache({ ttlMs: cacheTtlMs });
   const afterWrite = (fn) => async (...args) => { try { return await fn(...args); } finally { cache.clear(); } };
 
@@ -24,8 +28,17 @@ function createServices({ config, vault = createVault(config.dataKey), cacheTtlM
     create: afterWrite(raw.create),
     setStatus: afterWrite(raw.setStatus),
     remove: afterWrite(raw.remove),
+    adminUpdate: afterWrite(raw.adminUpdate), // an owner edit shows on the site at once
   };
-  return { tuitions, applications, vault, cache };
+  const reviews = {
+    ...rawReviews,
+    summary: () => cache.memo('review-summary', rawReviews.summary),
+    create: afterWrite(rawReviews.create),
+    submitInvite: afterWrite(rawReviews.submitInvite),
+    setApproved: afterWrite(rawReviews.setApproved),
+    remove: afterWrite(rawReviews.remove),
+  };
+  return { tuitions, applications, reviews, suggestions, vault, cache };
 }
 
 module.exports = { createServices };

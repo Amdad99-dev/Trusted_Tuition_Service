@@ -46,6 +46,7 @@ function createFakeServices() {
       return { items: items.slice((cur - 1) * perPage, cur * perPage).map((t) => ({ ...t })), total: items.length, page: cur, pages, perPage };
     },
     async adminGetByCode(code) { const t = state.tuitions.find((x) => x.code === code); return t ? { ...t } : null; },
+    async adminUpdate(code, data) { const t = state.tuitions.find((x) => x.code === code); if (!t) return null; Object.assign(t, data); if (!data.address) delete t.address; return { ...t }; },
     async setStatus(code, status) { const t = state.tuitions.find((x) => x.code === code); if (!t || !['pending', 'open', 'filled', 'rejected'].includes(status)) return null; t.status = status; return { ...t }; },
     async remove(code) { const i = state.tuitions.findIndex((x) => x.code === code); if (i < 0) return null; const [t] = state.tuitions.splice(i, 1); state.apps = state.apps.filter((a) => a.tuition !== t._id); return t; },
   };
@@ -57,6 +58,11 @@ function createFakeServices() {
       return { ok: true };
     },
     async getById(id) { const a = state.apps.find((x) => x._id === id); return a ? { ...a } : null; },
+    async adminUpdate(id, fields) {
+      const a = state.apps.find((x) => x._id === id); if (!a) return { ok: false };
+      if (state.apps.some((x) => x !== a && x.tuition === a.tuition && x.tutorPhone === fields.tutorPhone)) return { ok: false, duplicate: true };
+      Object.assign(a, fields); return { ok: true, app: { ...a } };
+    },
     async recordSms(id, { kind, ok, error }) { const a = state.apps.find((x) => x._id === id); if (!a) return null; a.lastSms = { kind, ok, at: new Date(), error: error || '' }; return { ...a }; },
     async listForTuition(id) { return state.apps.filter((a) => a.tuition === id).sort(byNewest).map((a) => ({ ...a })); },
     async listForTuitions(ids, perTuition = 8) { const o = {}; ids.forEach((id) => { o[String(id)] = state.apps.filter((a) => a.tuition === id).sort(byNewest).slice(0, perTuition).map((a) => ({ ...a })); }); return o; },
@@ -65,7 +71,76 @@ function createFakeServices() {
     async setStatus(id, status) { const a = state.apps.find((x) => x._id === id); if (!a || !['new', 'contacted', 'selected', 'rejected'].includes(status)) return null; a.status = status; return { ...a }; },
     async remove(id) { const i = state.apps.findIndex((x) => x._id === id); if (i < 0) return null; return state.apps.splice(i, 1)[0]; },
   };
-  return { tuitions, applications, state };
+  // ---- ratings, invites, suggestions (same rules as services/reviewService.js)
+  state.reviews = []; state.invites = []; state.suggestions = [];
+  const blank = () => ({ count: 0, sum: 0, average: 0, dist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } });
+  const stateOf = (i) => (i.usedAt ? 'used' : i.expiresAt.getTime() <= Date.now() ? 'expired' : 'ok');
+  const TOKEN_RE = /^[A-Za-z0-9_-]{20,64}$/;
+  let tokenSeq = 0;
+  const reviews = {
+    async create(r) { const doc = { _id: newId(), isVerified: false, source: 'public_form', isApproved: false, comment: '', reviewerName: '', ...r, createdAt: new Date() }; state.reviews.push(doc); return { ...doc }; },
+    async summary() {
+      const out = { all: blank(), guardian: blank(), teacher: blank(), native: blank() };
+      state.reviews.filter((r) => r.isApproved).forEach((r) => { [out.all, out[r.role], r.source === 'facebook' ? null : out.native].filter(Boolean).forEach((b) => { b.count++; b.sum += r.rating; b.dist[r.rating]++; }); });
+      Object.values(out).forEach((b) => { b.average = b.count ? Math.round((b.sum / b.count) * 10) / 10 : 0; });
+      return out;
+    },
+    async listPublic({ role, page } = {}) {
+      let items = state.reviews.filter((r) => r.isApproved && (!['guardian', 'teacher'].includes(role) || r.role === role)).sort((a, b) => b.createdAt - a.createdAt);
+      const perPage = 10; const pages = Math.max(1, Math.ceil(items.length / perPage)); const cur = Math.min(Math.max(1, page || 1), pages);
+      return { items: items.slice((cur - 1) * perPage, cur * perPage).map((r) => ({ ...r })), total: items.length, page: cur, pages, perPage };
+    },
+    async adminList({ status, page } = {}) {
+      let items = state.reviews.filter((r) => (status === 'pending' ? !r.isApproved : status === 'approved' ? r.isApproved : true)).sort((a, b) => b.createdAt - a.createdAt);
+      const perPage = 20; const pages = Math.max(1, Math.ceil(items.length / perPage)); const cur = Math.min(Math.max(1, page || 1), pages);
+      return { items: items.slice((cur - 1) * perPage, cur * perPage).map((r) => ({ ...r })), total: items.length, page: cur, pages, perPage };
+    },
+    async countPending() { return state.reviews.filter((r) => !r.isApproved).length; },
+    async setApproved(id, approved) { const r = state.reviews.find((x) => x._id === id); if (!r) return null; r.isApproved = Boolean(approved); return { ...r }; },
+    async remove(id) { const i = state.reviews.findIndex((x) => x._id === id); return i < 0 ? null : state.reviews.splice(i, 1)[0]; },
+    async issueInvites({ tuition, recipients, ttlDays = 7, regenerate = false }) {
+      const out = [];
+      for (const { role, phone } of recipients) {
+        if (!phone) continue;
+        const live = state.invites.filter((i) => i.tuitionId === tuition._id && i.role === role && !i.usedAt && i.expiresAt.getTime() > Date.now());
+        if (regenerate) live.forEach((i) => { i.expiresAt = new Date(); });
+        else if (live.length && live[live.length - 1].recipientPhone === phone) { out.push({ ...live[live.length - 1], isNew: false }); continue; }
+        const inv = { _id: newId(), token: `tok${String(++tokenSeq).padStart(3, '0')}${'x'.repeat(24)}`, tuitionId: tuition._id, tuitionCode: tuition.code, role, recipientPhone: phone, expiresAt: new Date(Date.now() + ttlDays * 86400000), usedAt: null, createdAt: new Date() };
+        state.invites.push(inv); out.push({ ...inv, isNew: true });
+      }
+      return out;
+    },
+    async listInvitesForTuition(tuitionId) {
+      const seen = new Set(); const out = [];
+      [...state.invites].filter((i) => i.tuitionId === tuitionId).reverse().forEach((i) => { if (!seen.has(i.role)) { seen.add(i.role); out.push({ ...i, state: stateOf(i) }); } });
+      return out;
+    },
+    async getInvite(token) {
+      if (typeof token !== 'string' || !TOKEN_RE.test(token)) return { state: 'invalid', invite: null };
+      const i = state.invites.find((x) => x.token === token); if (!i) return { state: 'invalid', invite: null };
+      return { state: stateOf(i), invite: { role: i.role, tuitionCode: i.tuitionCode } };
+    },
+    async submitInvite(token, { rating, comment = '', reviewerName = '' }) {
+      const i = state.invites.find((x) => x.token === token);
+      if (!i) return { ok: false, state: 'invalid' };
+      if (stateOf(i) !== 'ok') return { ok: false, state: stateOf(i) };
+      i.usedAt = new Date();
+      await reviews.create({ role: i.role, rating, comment, reviewerName, tuitionRef: i.tuitionId, tuitionCode: i.tuitionCode, isVerified: true, source: 'fillup_invite', isApproved: true });
+      return { ok: true, role: i.role, tuitionCode: i.tuitionCode };
+    },
+    async recordSend(id, { ok, error }) { const i = state.invites.find((x) => x._id === id); if (!i) return null; i.lastSend = { ok: Boolean(ok), at: new Date(), error: error || '' }; return { ...i }; },
+  };
+  const suggestions = {
+    async create(s) { const doc = { _id: newId(), status: 'unread', name: '', phone: '', ...s, createdAt: new Date() }; state.suggestions.push(doc); return { ...doc }; },
+    async adminList({ status, page } = {}) {
+      let items = state.suggestions.filter((s) => !status || s.status === status).sort((a, b) => b.createdAt - a.createdAt);
+      return { items: items.map((s) => ({ ...s })), total: items.length, page: 1, pages: 1, perPage: 20 };
+    },
+    async countByStatus() { const o = { unread: 0, read: 0, resolved: 0 }; state.suggestions.forEach((s) => { o[s.status]++; }); return o; },
+    async setStatus(id, status) { const s = state.suggestions.find((x) => x._id === id); if (!s || !['unread', 'read', 'resolved'].includes(status)) return null; s.status = status; return { ...s }; },
+    async remove(id) { const i = state.suggestions.findIndex((x) => x._id === id); return i < 0 ? null : state.suggestions.splice(i, 1)[0]; },
+  };
+  return { tuitions, applications, reviews, suggestions, state };
 }
 
 module.exports = { createFakeServices };

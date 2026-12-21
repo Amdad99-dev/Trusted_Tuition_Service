@@ -77,6 +77,18 @@
     });
   });
 
+  // Admin: "Copy message" buttons (the text to copy is in the box named by data-copy)
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-copy]') : null;
+    if (!btn) return;
+    var box = document.getElementById(btn.getAttribute('data-copy'));
+    if (!box) return;
+    var done = function () { var old = btn.textContent; btn.textContent = '✔ Copied'; setTimeout(function () { btn.textContent = old; }, 1800); };
+    box.focus(); box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand('copy'); done(); });
+    else { document.execCommand('copy'); done(); }
+  });
+
   // Character counter for long text boxes
   document.querySelectorAll('textarea[data-counter]').forEach(function (ta) {
     var max = ta.getAttribute('maxlength');

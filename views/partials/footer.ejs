@@ -3,7 +3,7 @@
     <div>
       <strong><%= t('site.name') %></strong>
       <p class="muted-on-dark"><%= t('footer.privacyNote') %></p>
-      <p class="footer-links"><a href="/privacy"><%= t('nav.privacy') %></a><% if (!locals.isAdmin) { %> · <a href="/contact"><%= t('nav.contact') %></a><% } %></p>
+      <p class="footer-links"><a href="/privacy"><%= t('nav.privacy') %></a><% if (!locals.isAdmin) { %> · <a href="/contact"><%= t('nav.contact') %></a> · <a href="/reviews"><%= t('nav.reviews') %></a> · <a href="/suggest"><%= t('footer.suggest') %></a><% } %></p>
     </div>
     <% if (!locals.isAdmin) { %>
     <div class="footer-contact">

@@ -1,0 +1,41 @@
+<%- include('../partials/header', { pageTitle: 'Suggestions', noindex: true }) %>
+<main id="main" class="container section narrow-lg">
+  <div class="page-head"><h1>Suggestions</h1><p class="muted">Advice from guardians, tutors and visitors: what to add, change or improve.</p></div>
+  <% if (flash) { %><div class="alert alert-ok" role="status"><%= flash %></div><% } %>
+
+  <div class="tabs" role="tablist">
+    <% [['', 'All', counts.unread + counts.read + counts.resolved], ['unread', 'Unread', counts.unread], ['read', 'Read', counts.read], ['resolved', 'Resolved', counts.resolved]].forEach(function (tab) { %>
+      <a class="tab<%= status === tab[0] ? ' active' : '' %>" href="/admin/suggestions<%= buildQuery({ status: tab[0] }) %>"><%= tab[1] %> <span class="count"><%= tab[2] %></span></a>
+    <% }) %>
+  </div>
+
+  <% if (items.length) { %>
+    <% items.forEach(function (s) { %>
+    <div class="app-card">
+      <div class="card-top">
+        <strong><span class="role-badge role-<%= s.role %>"><%= s.role %></span> <%= s.name || 'No name' %></strong>
+        <span class="status status-sg-<%= s.status %>"><%= s.status %></span>
+      </div>
+      <% if (s.phone) { %><p class="phone-mid">📞 <a href="<%= telLink(s.phone) %>"><%= formatBdMobile(s.phone) %></a></p><% } %>
+      <p class="prewrap"><%= s.message %></p>
+      <p class="muted small"><%= formatDate(s.createdAt, true) %></p>
+      <div class="actions">
+        <% ['unread', 'read', 'resolved'].forEach(function (st) { if (s.status !== st) { %>
+        <form method="post" action="/admin/suggestions/<%= s._id %>/status" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="<%= st %>"><input type="hidden" name="back" value="<%= status %>">
+          <button class="btn btn-ghost btn-xs" type="submit">Mark <%= st %></button>
+        </form>
+        <% } }) %>
+        <form method="post" action="/admin/suggestions/<%= s._id %>/delete" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-danger btn-xs" type="submit" data-confirm="Delete this suggestion?">Delete</button>
+        </form>
+      </div>
+    </div>
+    <% }) %>
+    <%- include('../partials/pagination', { basePath: '/admin/suggestions' }) %>
+  <% } else { %>
+    <div class="empty"><p>No suggestions here yet.</p></div>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,12 @@
+<% /* expects: r = { rating, role, comment, reviewerName, isVerified, tuitionCode, createdAt } (all text is escaped) */ %>
+<% const roleKey = { guardian: 'rv.roleGuardian', teacher: 'rv.roleTeacher' }[r.role] || 'rv.roleGuest'; %>
+<article class="review-card">
+  <div class="review-top">
+    <%- include('stars', { value: r.rating }) %>
+    <span class="role-badge role-<%= ['guardian', 'teacher'].includes(r.role) ? r.role : 'guest' %>"><%= t(roleKey) %></span>
+    <% if (r.source === 'facebook') { %><span class="role-badge role-facebook"><%= t('rv.fromFacebook') %></span><% } %>
+    <% if (r.isVerified) { %><span class="verified-badge">✔ <%= t('rv.verified') %><% if (r.tuitionCode) { %> #<%= digits(r.tuitionCode) %><% } %></span><% } %>
+  </div>
+  <% if (r.comment) { %><p class="review-comment prewrap"><%= r.comment %></p><% } %>
+  <p class="muted small review-meta"><%= r.reviewerName ? r.reviewerName + ' · ' : '' %><%= formatDate(r.createdAt) %></p>
+</article>

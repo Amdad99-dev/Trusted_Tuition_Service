@@ -1,0 +1,2 @@
+<% /* expects: value (0-5). Shows ★★★★☆ 4.0/5 ; the stars are decoration, the sentence is for screen readers. */ %>
+<span class="rating-inline"><span class="stars" aria-hidden="true"><%= stars(value) %></span> <strong class="rating-num"><%= ratingNumber(value) %><%= t('rv.outOf') %></strong><span class="sr-only"><%= t('rv.starsLabel', { n: ratingNumber(value) }) %></span></span>

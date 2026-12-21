@@ -8,6 +8,8 @@
     <li><strong><%= counts.open %></strong><span>Open</span></li>
     <li><strong><%= counts.filled %></strong><span>Filled</span></li>
     <li class="<%= newApplications ? 'needs-action' : '' %>"><strong><%= newApplications %></strong><span>New tutor applications</span></li>
+    <li class="<%= locals.pendingReviews ? 'needs-action' : '' %>"><a href="/admin/reviews?status=pending"><strong><%= locals.pendingReviews || 0 %></strong><span>Reviews to approve</span></a></li>
+    <li class="<%= locals.unreadSuggestions ? 'needs-action' : '' %>"><a href="/admin/suggestions?status=unread"><strong><%= locals.unreadSuggestions || 0 %></strong><span>Unread suggestions</span></a></li>
   </ul>
 
   <div class="tabs" role="tablist">

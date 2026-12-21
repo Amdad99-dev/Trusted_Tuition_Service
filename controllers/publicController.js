@@ -5,6 +5,7 @@ const { silentNotifier } = require('../services/notifier');
 const { buildQuery } = require('../utils/text');
 const { tuitionDetailLines, applicationDetailLines } = require('../utils/messages');
 const { buildPost, siteBase } = require('../utils/facebookPost');
+const { websiteRating } = require('../utils/ratingMessages');
 
 const parseCode = (raw) => (/^\d{1,9}$/.test(String(raw)) ? Number(raw) : null);
 const parsePage = (raw) => {
@@ -20,11 +21,18 @@ const safeWaUrl = (raw) => (/^https:\/\/wa\.me\/\d{8,15}\?text=[\w%.~*'()!-]{0,6
 const safely = (fn) => { try { fn(); } catch (e) { console.warn('notify error ignored:', e && e.message); } };
 const placeEn = (d) => (d.area === 'Other' && d.areaOther ? d.areaOther : optionLabel('areas', d.area, 'en'));
 
-function createPublicController({ tuitions, applications, config, notifier = silentNotifier }) {
+function createPublicController({ tuitions, applications, reviews = null, facebookRating = null, config, notifier = silentNotifier }) {
   return {
     async home(req, res) {
-      const [counts, latest] = await Promise.all([tuitions.countByStatus(), tuitions.latestOpen(6)]);
-      res.render('home', { counts, latest });
+      const fbRating = facebookRating ? await facebookRating.get().catch(() => null) : null;
+      const [counts, latest, ratingSummary] = await Promise.all([
+        tuitions.countByStatus(),
+        tuitions.latestOpen(6),
+        reviews ? Promise.resolve().then(() => reviews.summary()).catch(() => null) : null, // a rating problem must never break the home page
+      ]);
+      // "Tuitions filled" counts from FILLED_COUNT_BASE (103): earlier tuitions + the ones marked filled on this site
+      const filledTotal = (config.site.filledBase || 0) + counts.filled;
+      res.render('home', { counts, latest, filledTotal, fbRating, websiteRatingAll: ratingSummary ? ratingSummary.native : null, ratingSummary: ratingSummary ? ratingSummary.all : null });
     },
 
     async list(req, res) {
@@ -83,6 +91,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
 
       const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(msgLines.join('\n'))}`;
 
+      const rating = await websiteRating(reviews, facebookRating); // shown in the Facebook post (never breaks the request)
       safely(() => notifier.guardianRequested({
         code: created.code, 
         subject: v.data.subject, 
@@ -94,6 +103,7 @@ function createPublicController({ tuitions, applications, config, notifier = sil
         extraLines: tuitionDetailLines(v.data, { withAddress: Boolean(config.notify && config.notify.includePhone) }),
         // the finished Facebook post (no guardian details in it); Telegram shows it below the private lines
         postText: buildPost({ ...v.data, code: created.code }, {
+          rating,
           siteUrl: siteBase(config.site.url, req), whatsappGroupUrl: config.site.whatsappGroupUrl, facebookUrl: config.site.facebookUrl,
           hotline: config.site.contactPhone, mediaFeePercent: config.site.mediaFeePercent,
         }),

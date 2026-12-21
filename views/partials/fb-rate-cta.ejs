@@ -1,0 +1,8 @@
+<% /* "Rate on Facebook": Facebook's own rating is separate from the website rating. Hidden if no link is set. */ %>
+<% const fbRateUrl = site.facebookReviewsUrl || site.facebookPageUrl; %>
+<% if (fbRateUrl) { %>
+<div class="fb-rate">
+  <a class="btn btn-ghost btn-sm" href="<%= fbRateUrl %>" target="_blank" rel="noopener noreferrer"><%- include('icon', { name: 'facebook' }) %><span><%= t('rv.fbCta') %></span></a>
+  <p class="muted small"><%= t('rv.fbNote') %></p>
+</div>
+<% } %>

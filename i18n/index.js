@@ -4,6 +4,7 @@ const bn = require('./bn');
 const { toBanglaDigits } = require('../utils/phone');
 const { OPTIONS, AREA_GROUPS, optionLabel } = require('../utils/options');
 const { institutionNames } = require('../utils/institutions');
+const { starString, ratingNumber, barClass, combineRatings } = require('../utils/stars');
 
 const dictionaries = { en, bn };
 const SUPPORTED = Object.keys(dictionaries);
@@ -68,6 +69,10 @@ function buildLocals(lang, config) {
     institutions: (types) => institutionNames(types),
     areaGroups: () => AREA_GROUPS.map((g) => ({ label: g[l], options: g.items.map((x) => ({ value: x.value, label: x[l] })) })),
     optionListAlt: (group) => (OPTIONS[group] || []).map((x) => ({ value: x.value, label: x[other] })),
+    stars: starString, // 4 -> ★★★★☆
+    ratingNumber: (v) => (l === 'bn' ? toBanglaDigits(ratingNumber(v)) : ratingNumber(v)), // 4.76 -> 4.8 / ৪.৮
+    barClass,
+    combineRatings,
     site: config.site,
     assetVersion: config.assetVersion,
     year: new Date().getFullYear(),

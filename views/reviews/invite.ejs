@@ -1,0 +1,33 @@
+<%- include('../partials/header', { pageTitle: t('inv.title'), noindex: true }) %>
+<main id="main" class="container section narrow">
+  <% if (state === 'ok') { %>
+    <div class="page-head">
+      <h1><%= t('inv.title') %></h1>
+      <p><span class="id-badge"><%= t('inv.forTuition', { code: digits(invite.tuitionCode) }) %></span></p>
+      <p class="lead"><%= invite.role === 'teacher' ? t('inv.teacherAsk') : t('inv.guardianAsk') %></p>
+    </div>
+    <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert"><%= t('req.fixErrors') %></div><% } %>
+    <form class="panel form-grid" method="post" action="/reviews/invite/<%= token %>" data-once novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <%- include('../partials/star-input') %>
+      <%- include('../partials/field', { f: { name: 'reviewerName', label: 'rv.name', maxlength: 40, hint: 'rv.nameHint', autocomplete: 'name' } }) %>
+      <div class="field field-wide"><label class="check"><input type="checkbox" name="showName" value="1"<%= values.showName ? ' checked' : '' %>><span><%= t('rv.showName') %></span></label></div>
+      <%- include('../partials/field', { f: { name: 'comment', label: 'rv.comment', type: 'textarea', rows: 4, maxlength: 600, placeholder: 'rv.commentPh', wide: true } }) %>
+      <p class="muted small field-wide"><%= t('inv.onceNote') %></p>
+      <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('rv.submit') %></button></div>
+    </form>
+  <% } else { %>
+    <% const key = { used: 'inv.used', expired: 'inv.expired' }[state] || 'inv.invalid'; %>
+    <div class="panel invite-state">
+      <h1><%= t(key + 'Title') %></h1>
+      <p class="lead"><%= t(key + 'Text') %></p>
+      <div class="actions">
+        <% if (state === 'expired' && requestHref) { %><a class="btn btn-whatsapp" href="<%= requestHref %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: 'whatsapp' }) %><span><%= t('inv.requestNew') %></span></a><% } %>
+        <a class="btn btn-ghost" href="/reviews"><%= t('inv.seeReviews') %></a>
+      </div>
+      <p class="muted small"><%= t('inv.hotline', { phone: hotline }) %></p>
+    </div>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

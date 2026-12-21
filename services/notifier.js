@@ -184,7 +184,7 @@ function createNotifier({
       rich = sms = telegram = `Many new requests this hour. Please open the admin panel: ${adminLink()}`;
     }
     const jobs = [];
-    if (n.ownerSmsEnabled) jobs.push(['sms', enqueue(() => smsRaw(n.ownerPhone, sms))]);
+    if (n.ownerSmsEnabled && sms) jobs.push(['sms', enqueue(() => smsRaw(n.ownerPhone, sms))]); // no `sms` text = no SMS (e.g. edit notices)
     if (n.whatsappEnabled) jobs.push(['whatsapp', enqueue(() => whatsappRaw(rich))]);
     if (n.telegramEnabled) jobs.push(['telegram', enqueue(() => telegramRaw(telegram || rich))]);
     for (const [channel, p] of jobs) {
@@ -206,6 +206,20 @@ function createNotifier({
         // Telegram gets the finished Facebook post too (below the private lines: cut the top part, copy the rest)
         telegram: postText ? `New tuition request\nID: ${code}\nGuardian: ${guardianName}${n.includePhone ? `\nPhone: ${guardianPhone}` : ''}\n${adminLink(code)}\n\n⬇️ FACEBOOK POST: copy from here (it has no guardian details) ⬇️\n${postText}` : undefined,
         sms: ascii(`New tuition request ID ${code}: ${subject}, ${classLabel}, ${areaLabel}. Guardian${ascii(guardianName) ? ` ${ascii(guardianName)}` : ''}${who(guardianPhone)}. ${adminLink(code)}`),
+      }));
+    },
+
+    /**
+     * The owner edited a request (for example a raised salary). Telegram gets the corrected Facebook post
+     * (no guardian details in it), WhatsApp gets a short note. No SMS is sent for the owner's own edits.
+     */
+    tuitionUpdated({ code, postText = '' }) {
+      background('tuition-updated', () => sendOwnerAlert('update', {
+        rich: `✏️ Tuition ID ${code} was updated by the owner.\n${adminLink(code)}`,
+        sms: '',
+        telegram: postText
+          ? `✏️ Tuition ID ${code} was UPDATED\n${adminLink(code)}\n\n⬇️ UPDATED FACEBOOK POST: replace the old post with this one ⬇️\n${postText}`
+          : undefined,
       }));
     },
 
@@ -254,7 +268,7 @@ function createNotifier({
 
 /** Does nothing (used when a notifier is not provided, e.g. in some tests). */
 const silentNotifier = {
-  enabled: {}, guardianRequested() {}, tutorApplied() {},
+  enabled: {}, guardianRequested() {}, tutorApplied() {}, tuitionUpdated() {},
   async sendAcceptSms() { return { ok: false, skipped: true, error: 'SMS is not set up' }; },
   async testOwner() { return []; },
 };

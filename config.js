@@ -87,6 +87,35 @@ function loadConfig(env = process.env) {
   if (contactPhoneRaw && !contactPhone) warnings.push('CONTACT_PHONE is not a valid Bangladeshi mobile number and was ignored.');
 
   const siteUrl = (env.SITE_URL || '').trim().replace(/\/+$/, '');
+  // ---- ratings & reviews (all optional) ----
+  const httpsUrl = (raw, fallback) => { const v = String(raw || '').trim(); return /^https:\/\/\S+$/.test(v) ? v : fallback; };
+  const appBaseRaw = (env.APP_BASE_URL || '').trim(); // the public address used inside rating links (http only makes sense on your own computer)
+  const appBaseUrl = /^https?:\/\/\S+$/.test(appBaseRaw) ? appBaseRaw.replace(/\/+$/, '') : '';
+  const ttl = parseInt(env.RATING_INVITE_TTL_DAYS, 10);
+  const ratingInviteTtlDays = Number.isInteger(ttl) && ttl >= 1 && ttl <= 90 ? ttl : 7;
+  const modeRaw = (env.RATING_INVITE_MODE || 'both').trim().toLowerCase();
+  const ratingInviteMode = ['both', 'facebook', 'website'].includes(modeRaw) ? modeRaw : 'both'; // which link(s) the WhatsApp rating message contains
+  const waCloudToken = (env.WHATSAPP_CLOUD_TOKEN || '').trim();
+  const waCloudPhoneId = (env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const whatsappCloud = {
+    enabled: Boolean(waCloudToken && /^\d{5,30}$/.test(waCloudPhoneId)),
+    token: waCloudToken,
+    phoneNumberId: waCloudPhoneId,
+    apiUrl: (env.WHATSAPP_CLOUD_API_URL || 'https://graph.facebook.com/v21.0').trim().replace(/\/+$/, ''),
+  };
+  const fbRatingValue = parseFloat(env.FACEBOOK_RATING_VALUE);
+  const fbRatingCount = parseInt(env.FACEBOOK_RATING_COUNT, 10);
+  const facebookRating = fbRatingValue >= 1 && fbRatingValue <= 5
+    ? { average: Math.round(fbRatingValue * 10) / 10, count: Number.isInteger(fbRatingCount) && fbRatingCount > 0 ? fbRatingCount : 0 }
+    : null;
+  const fbPageId = (env.FACEBOOK_PAGE_ID || '').trim();
+  const fbToken = (env.FACEBOOK_PAGE_ACCESS_TOKEN || '').trim();
+  const facebookGraph = {
+    enabled: Boolean(/^\d{5,30}$/.test(fbPageId) && fbToken),
+    pageId: fbPageId, token: fbToken, apiUrl: (env.FACEBOOK_GRAPH_URL || 'https://graph.facebook.com/v21.0').trim().replace(/\/+$/, ''),
+  };
+  const filledBaseRaw = parseInt(env.FILLED_COUNT_BASE === undefined || env.FILLED_COUNT_BASE === '' ? '103' : env.FILLED_COUNT_BASE, 10);
+  const filledBase = Number.isInteger(filledBaseRaw) && filledBaseRaw >= 0 ? filledBaseRaw : 103;
   const defaultLang = env.DEFAULT_LANG === 'en' ? 'en' : 'bn';
 
   // How many reverse proxies sit in front of the app (Render/Railway/etc = 1).
@@ -106,6 +135,7 @@ function loadConfig(env = process.env) {
 
   return {
     nodeEnv, isProd, port, mongoUri, publicDns, trustProxy, defaultLang, dataKey, dataKeyReady, notify,
+    appBaseUrl, ratingInviteTtlDays, ratingInviteMode, whatsappCloud, facebookGraph, // the WhatsApp token stays here: only `site` is visible to the page templates
     pageCacheMs: (Number.isFinite(parseFloat(env.PAGE_CACHE_SECONDS)) && parseFloat(env.PAGE_CACHE_SECONDS) >= 0 ? parseFloat(env.PAGE_CACHE_SECONDS) : 8) * 1000,
     maxInFlight: Number.isInteger(parseInt(env.MAX_INFLIGHT, 10)) && parseInt(env.MAX_INFLIGHT, 10) > 0 ? parseInt(env.MAX_INFLIGHT, 10) : 200,
     adminEnabled, adminUser, adminPassword, sessionSecret,
@@ -121,6 +151,12 @@ function loadConfig(env = process.env) {
       whatsappGroupUrl: (env.WHATSAPP_GROUP_URL || 'https://chat.whatsapp.com/HSoDR9mLwbKCDeSA3TKwsZ?s=cl&p=a&iam=2').trim(), // WhatsApp group invite link used in the Facebook post
       mediaFeePercent: Math.min(100, Math.max(0, parseInt(env.MEDIA_FEE_PERCENT || '50', 10) || 0)), // shown in the Facebook post and on the poster
       contactEmail: (env.CONTACT_EMAIL || '').trim().slice(0, 120),
+      // Facebook's own page rating is separate from the website rating. The reviews link is preferred, the page link is the fallback.
+      facebookReviewsUrl: httpsUrl(env.FACEBOOK_REVIEWS_URL, 'https://www.facebook.com/people/%E0%A6%9F%E0%A7%8D%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A7%87%E0%A6%A1-%E0%A6%9F%E0%A6%BF%E0%A6%89%E0%A6%B6%E0%A6%A8-%E0%A6%B8%E0%A6%BE%E0%A6%B0%E0%A7%8D%E0%A6%AD%E0%A6%BF%E0%A6%B8-Trusted-Tuition-Service-Coxs-Bazar/61593080285593/?sk=reviews'),
+      facebookPageUrl: httpsUrl(env.FACEBOOK_PAGE_URL, 'https://www.facebook.com/share/1FKPQDCSsR/'),
+      // The home page counts tuitions that were filled before the website existed: shown = this number + filled on the site.
+      filledBase,
+      facebookRating, // set by hand (FACEBOOK_RATING_VALUE / _COUNT) or null; the automatic way lives in services/facebookRating.js
       // The QR images in public/img were made for these exact values; hide them if the owner changes the value.
       qrWhatsapp: !contactPhone || contactPhone === '01575866309',
       qrFacebook: !env.FACEBOOK_URL || env.FACEBOOK_URL.trim() === 'https://www.facebook.com/share/19uds4JKv1/',

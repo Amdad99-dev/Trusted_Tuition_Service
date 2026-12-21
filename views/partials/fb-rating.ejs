@@ -1,0 +1,6 @@
+<% /* Facebook's own rating (read from Facebook, shown next to ours). expects: fbRating = { average, count } or nothing */ %>
+<% const overall = locals.fbRating && locals.websiteRatingAll ? combineRatings(websiteRatingAll, fbRating) : null; %>
+<% if (overall) { %><p class="fb-rating overall-rating"><strong><%= t('rv.overall') %>:</strong> <%- include('stars', { value: overall.average }) %> <span class="muted small">(<%= t('rv.count', { n: overall.count }) %>)</span></p><% } %>
+<% if (locals.fbRating && fbRating.average) { %>
+<p class="fb-rating"><%- include('icon', { name: 'facebook' }) %><span><%= t('rv.fbRating') %>:</span> <%- include('stars', { value: fbRating.average }) %><% if (fbRating.count) { %> <span class="muted small">(<%= t('rv.fbRatingCount', { n: fbRating.count }) %>)</span><% } %></p>
+<% } %>

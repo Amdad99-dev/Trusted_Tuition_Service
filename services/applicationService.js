@@ -28,6 +28,22 @@ function createApplicationService({ vault }) {
     }
   }
 
+  /** Owner edit of a tutor's form (tuition link and status stay). { ok: true, app } or { ok: false, duplicate: true } */
+  async function adminUpdate(id, { tutorPhone, ...fields }) {
+    if (!validId(id)) return { ok: false };
+    try {
+      const doc = await Application.findByIdAndUpdate(
+        id,
+        { $set: { ...fields, tutorPhoneEnc: vault.encrypt(tutorPhone), tutorPhoneHash: vault.hash(tutorPhone) } },
+        { returnDocument: 'after', runValidators: true }
+      ).select(SECRET).lean();
+      return doc ? { ok: true, app: reveal(doc) } : { ok: false };
+    } catch (err) {
+      if (err && err.code === 11000) return { ok: false, duplicate: true }; // another tutor form of this tuition already has that number
+      throw err;
+    }
+  }
+
   async function listForTuition(tuitionId) {
     const rows = await Application.find({ tuition: tuitionId }).select(SECRET).sort({ createdAt: -1 }).lean();
     return rows.map(reveal);
@@ -82,7 +98,7 @@ function createApplicationService({ vault }) {
     return Application.findByIdAndDelete(id).lean();
   }
 
-  return { create, listForTuition, listForTuitions, getById, statsByTuition, countNew, setStatus, recordSms, remove };
+  return { create, adminUpdate, listForTuition, listForTuitions, getById, statsByTuition, countNew, setStatus, recordSms, remove };
 }
 
 module.exports = { createApplicationService };
