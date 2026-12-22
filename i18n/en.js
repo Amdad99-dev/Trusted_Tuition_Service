@@ -243,7 +243,7 @@ module.exports = {
   'admin.dupPhone': 'Another tutor form for this tuition already uses this number.',
   'rv.title': 'Ratings & Reviews',
   'rv.subtitle': 'What guardians and tutors say about our service.',
-  'rv.outOf': '/5',
+  'rv.outOf': '/5.0',
   'rv.count': '{n} reviews',
   'rv.none': 'No reviews yet. Be the first to rate us!',
   'rv.tabAll': 'All',
@@ -301,4 +301,7 @@ module.exports = {
   'rv.overall': 'Overall (website + Facebook)',
   'rv.fromFacebook': 'From Facebook',
   'rv.showName': 'Show my full name (otherwise only the first letter is shown)',
+  'rv.suggestTitle': 'Have an idea to make our service better?',
+  'rv.suggestText': 'Tell us what to add or change. We read every message.',
+  'rv.suggestBtn': 'Give a suggestion',
 };

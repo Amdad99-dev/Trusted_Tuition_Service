@@ -193,7 +193,7 @@ test('institution lists: schools, colleges and universities are suggested, and a
     // one search box per field: names travel in a JSON data block, the code is /institution-search.js (nothing inline, the CSP allows it)
     for (const t of [form, tutor]) {
       assert.ok(t.includes('Cox’s Bazar Govt. College')); assert.ok(t.includes('কক্সবাজার সরকারি কলেজ'));
-      assert.match(t, /id="pick-data"/); assert.match(t, /src="\/institution-search\.js/); assert.doesNotMatch(t, /<datalist/); assert.doesNotMatch(t, / style="/);
+      assert.match(t, /id="pick-data"/); assert.match(t, /src="\/institution-search\.js/); assert.doesNotMatch(t, /<datalist(?! id="class-options")/); assert.doesNotMatch(t, / style="/);
     }
     assert.ok(tutor.includes('Cox’s Bazar International University (CBIU)')); assert.ok(tutor.includes('Cox’s Bazar Govt. High School'));
     assert.match(form, /name="institution"[^>]*data-pick="inst:a"/); assert.match(form, /name="tutorDepartment"[^>]*data-pick="dept"/);

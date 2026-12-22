@@ -37,6 +37,7 @@
       <% if (locals.isAdmin) { %>
         <a href="/admin" class="<%= currentPath === '/' ? 'active' : '' %>">Dashboard</a>
         <a href="/admin/poster" class="<%= currentPath === '/admin/poster' ? 'active' : '' %>">Poster maker</a>
+        <a href="/admin/ledger" class="<%= currentPath.startsWith('/admin/ledger') ? 'active' : '' %>">Ledger</a>
         <a href="/admin/reviews" class="<%= currentPath.startsWith('/admin/reviews') ? 'active' : '' %>">Reviews</a>
         <a href="/admin/suggestions" class="<%= currentPath.startsWith('/admin/suggestions') ? 'active' : '' %>">Suggestions</a>
         <a href="/" target="_blank" rel="noopener">View site</a>

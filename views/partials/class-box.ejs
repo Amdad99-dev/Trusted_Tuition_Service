@@ -1,0 +1,14 @@
+<%# Class: pick from the list OR type your own (e.g. "Class 11 Science"). Pass cb: { name, label, value, error, required }.
+    The list holds the fixed classes plus SSC / HSC for the next two years (they roll over by themselves). %>
+<%
+  const isEn = locals.lang === 'en';
+  const classError = cb.error || null;
+  const shown = cb.value ? opt('classLevels', cb.value) : '';
+%>
+<div class="field<%= classError ? ' has-error' : '' %>">
+  <label class="label" for="f-<%= cb.name %>"><%= cb.label %><% if (cb.required) { %> <span class="req">*</span><% } %></label>
+  <input class="input" type="text" id="f-<%= cb.name %>" name="<%= cb.name %>" list="class-options" maxlength="40" autocomplete="off"<%= cb.required ? ' required' : '' %> value="<%= shown %>" placeholder="<%= isEn ? 'Pick from the list or type…' : 'তালিকা থেকে বেছে নিন বা লিখুন…' %>"<% if (classError) { %> aria-invalid="true" aria-describedby="f-<%= cb.name %>-error"<% } %>>
+  <datalist id="class-options"><% optionList('classLevels').forEach(function (o) { %><option value="<%= o.label %>"></option><% }) %></datalist>
+  <p class="class-hint"><%= isEn ? 'Pick a class (SSC / HSC with the exam year too) or write your own, for example: Class 11 Science.' : 'তালিকা থেকে ক্লাস বেছে নিন (SSC / HSC পরীক্ষার সালসহ) অথবা নিজে লিখুন, যেমন: Class 11 Science।' %></p>
+  <% if (classError) { %><p class="field-error" id="f-<%= cb.name %>-error" role="alert"><%= t(classError.key, classError.params) %></p><% } %>
+</div>

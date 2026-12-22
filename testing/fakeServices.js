@@ -140,7 +140,28 @@ function createFakeServices() {
     async setStatus(id, status) { const s = state.suggestions.find((x) => x._id === id); if (!s || !['unread', 'read', 'resolved'].includes(status)) return null; s.status = status; return { ...s }; },
     async remove(id) { const i = state.suggestions.findIndex((x) => x._id === id); return i < 0 ? null : state.suggestions.splice(i, 1)[0]; },
   };
-  return { tuitions, applications, reviews, suggestions, state };
+  // ---- ledger (same rules as services/ledgerService.js)
+  state.ledger = [];
+  const ledger = {
+    async list() { return [...state.ledger].sort((a, b) => b.filledAt - a.filledAt).map((r) => ({ ...r })); },
+    async fillFrom({ tuition, app }) {
+      const data = {
+        tuitionCode: tuition.code, guardianName: tuition.guardianName || '', guardianPhone: tuition.guardianPhone || '', area: tuition.area === 'Other' && tuition.areaOther ? tuition.areaOther : String(tuition.area),
+        salary: typeof tuition.salary === 'number' ? tuition.salary : null, teacherName: app ? app.tutorName || '' : '', teacherPhone: app ? app.tutorPhone || '' : '',
+        teacherAddress: app ? app.location || '' : '', teacherInfo: app ? [app.university, app.department].filter(Boolean).join(', ') : '',
+      };
+      const cur = state.ledger.find((r) => r.tuitionId === tuition._id);
+      if (!cur) { const doc = { _id: newId(), tuitionId: tuition._id, mediaFee: null, note: '', manual: false, filledAt: new Date(), ...data }; state.ledger.push(doc); return { ...doc }; }
+      for (const k of ['guardianName', 'guardianPhone', 'teacherName', 'teacherPhone', 'teacherAddress', 'teacherInfo', 'area']) if (!cur[k] && data[k]) cur[k] = data[k];
+      if ((cur.salary === null || cur.salary === undefined) && data.salary !== null) cur.salary = data.salary;
+      return { ...cur };
+    },
+    async createManual(f = {}) { const doc = { _id: newId(), tuitionCode: null, guardianName: '', guardianPhone: '', teacherName: '', teacherPhone: '', teacherAddress: '', teacherInfo: '', area: '', salary: null, mediaFee: null, note: '', manual: true, filledAt: new Date(), ...f }; state.ledger.push(doc); return { ...doc }; },
+    async updateField(id, field, value) { const r = state.ledger.find((x) => x._id === id); if (!r) return null; r[field] = value; return { ...r }; },
+    async updateTeacherAll(phone, { name, address }) { const rows = state.ledger.filter((r) => r.teacherPhone === phone); rows.forEach((r) => { if (name !== undefined) r.teacherName = name; if (address !== undefined) r.teacherAddress = address; }); return rows.length; },
+    async remove(id) { const i = state.ledger.findIndex((x) => x._id === id); return i < 0 ? null : state.ledger.splice(i, 1)[0]; },
+  };
+  return { tuitions, applications, reviews, suggestions, ledger, state };
 }
 
 module.exports = { createFakeServices };

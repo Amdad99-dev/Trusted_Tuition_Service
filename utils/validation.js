@@ -68,7 +68,8 @@ function validateGuardianRequest(body) {
   else if (!phone) errors.guardianPhone = err('err.phone');
   text(errors, 'subject', values.subject, { required: true, min: 2, max: 100 });
   text(errors, 'tutorDepartment', values.tutorDepartment, { max: 80 });
-  choice(errors, 'classLevel', values.classLevel, O.CLASS_LEVEL_VALUES);
+  text(errors, 'classLevel', values.classLevel, { required: true, max: 40 });
+  if (!errors.classLevel) values.classLevel = O.resolveClassLevel(values.classLevel); // picked from the list or typed
   choice(errors, 'medium', values.medium, O.MEDIUM_VALUES);
   text(errors, 'institution', values.institution, { max: 120 });
   choice(errors, 'studentGender', values.studentGender, O.STUDENT_GENDER_VALUES);

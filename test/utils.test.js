@@ -79,7 +79,7 @@ test('validation: Bangla digits in salary/days/phone are understood', () => {
   assert.equal(v.data.salary, 5000); assert.equal(v.data.daysPerWeek, 4); assert.equal(v.data.guardianPhone, '01812345678');
 });
 test('validation: each bad field gets its own error key', () => {
-  const v = validateGuardianRequest({ guardianName: 'a', guardianPhone: '123', subject: '', classLevel: 'hacker', medium: '', studentGender: 'x', tutorGender: 'robot', area: '', daysPerWeek: '9', salary: '50', details: 'x'.repeat(1001) });
+  const v = validateGuardianRequest({ guardianName: 'a', guardianPhone: '123', subject: '', classLevel: '', medium: '', studentGender: 'x', tutorGender: 'robot', area: '', daysPerWeek: '9', salary: '50', details: 'x'.repeat(1001) });
   assert.equal(v.ok, false);
   for (const f of ['guardianName', 'guardianPhone', 'subject', 'classLevel', 'medium', 'studentGender', 'tutorGender', 'area', 'daysPerWeek', 'salary', 'details', 'consent']) assert.ok(v.errors[f], `expected error for ${f}`);
   assert.equal(v.data, null);

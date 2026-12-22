@@ -18,6 +18,8 @@ const OPTIONS = {
     o('class-8', 'Class 8', 'অষ্টম শ্রেণি'),
     o('class-9', 'Class 9', 'নবম শ্রেণি'),
     o('class-10', 'Class 10', 'দশম শ্রেণি'),
+    o('class-11', 'Class 11', 'একাদশ শ্রেণি'),
+    o('class-12', 'Class 12', 'দ্বাদশ শ্রেণি'),
     o('ssc', 'SSC', 'এসএসসি'),
     o('hsc', 'HSC', 'এইচএসসি'),
     o('honours', 'Honours / University', 'অনার্স / বিশ্ববিদ্যালয়'),
@@ -102,6 +104,49 @@ const AREA_GROUPS = [
 ];
 OPTIONS.areas = AREA_GROUPS.flatMap((g) => g.items);
 
+// ---- Classes: the fixed list + "SSC / HSC <year>" for the NEXT TWO years. The years roll by themselves:
+// in 2026 the list shows 2027 and 2028, when 2027 arrives it shows 2028 and 2029. People may also type any class.
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+const toBn = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS[d]);
+const toEn = (s) => String(s).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+const EXAM_RE = /^(ssc|hsc)-(\d{4})$/;
+const EXAM_NAME = { ssc: { en: 'SSC', bn: 'এসএসসি' }, hsc: { en: 'HSC', bn: 'এইচএসসি' } };
+const examOption = (kind, year) => o(`${kind}-${year}`, `${EXAM_NAME[kind].en} ${year} examinee`, `${EXAM_NAME[kind].bn} ${toBn(year)} পরীক্ষার্থী`);
+function withExamYears(list, now = new Date()) {
+  const y = now.getFullYear();
+  return list.flatMap((x) => (x.value === 'ssc' || x.value === 'hsc' ? [x, examOption(x.value, y + 1), examOption(x.value, y + 2)] : [x]));
+}
+const CLASS_FIXED = OPTIONS.classLevels;
+Object.defineProperty(OPTIONS, 'classLevels', { enumerable: true, configurable: true, get: () => withExamYears(CLASS_FIXED) });
+
+/** True for a listed class (including an SSC/HSC exam year); used to check the class filter on the tuition list. */
+function isClassValue(v, now = new Date()) {
+  if (typeof v !== 'string') return false;
+  if (CLASS_FIXED.some((x) => x.value === v)) return true;
+  const m = EXAM_RE.exec(v);
+  return Boolean(m) && Math.abs(Number(m[2]) - now.getFullYear()) <= 10;
+}
+
+/**
+ * What the guardian typed or picked in the class box -> the value to store.
+ * A listed class (by value, English or Bangla name) becomes its value; "SSC 27", "ssc 2027", "এসএসসি ২৭" become ssc-2027;
+ * anything else is kept exactly as typed (so "Class 11 Science" or "Diploma 2nd year" are fine).
+ */
+function resolveClassLevel(raw, now = new Date()) {
+  const s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  const key = s.toLowerCase();
+  const hit = OPTIONS.classLevels.find((x) => x.value === key || x.en.toLowerCase() === key || x.bn === s);
+  if (hit) return hit.value;
+  const m = /^(ssc|hsc|এসএসসি|এইচএসসি)\D{0,3}(\d{2}|\d{4})$/.exec(toEn(key));
+  if (m) {
+    const kind = m[1] === 'ssc' || m[1] === 'এসএসসি' ? 'ssc' : 'hsc';
+    const year = m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2]);
+    if (Math.abs(year - now.getFullYear()) <= 10) return `${kind}-${year}`;
+  }
+  return s.slice(0, 40);
+}
+
 const values = (group) => OPTIONS[group].map((x) => x.value);
 
 const CLASS_LEVEL_VALUES = values('classLevels');
@@ -118,10 +163,14 @@ const LIMITS = { salaryMin: 500, salaryMax: 100000 };
 /** Label for a stored value in the given language (falls back to the raw value). */
 function optionLabel(group, value, lang = 'en') {
   const found = (OPTIONS[group] || []).find((x) => x.value === value);
+  if (!found && group === 'classLevels') {
+    const m = EXAM_RE.exec(String(value));
+    if (m) { const x = examOption(m[1], m[2]); return x[lang] || x.en; } // an exam year that is no longer in the list
+  }
   return found ? found[lang] || found.en : String(value ?? '');
 }
 
 module.exports = {
-  OPTIONS, optionLabel, CLASS_LEVEL_VALUES, MEDIUM_VALUES, STUDENT_GENDER_VALUES,
+  OPTIONS, optionLabel, isClassValue, resolveClassLevel, CLASS_LEVEL_VALUES, MEDIUM_VALUES, STUDENT_GENDER_VALUES,
   TUTOR_GENDER_VALUES, AREA_VALUES, AREA_GROUPS, TUITION_STATUSES, APPLICATION_STATUSES, LIMITS,
 };

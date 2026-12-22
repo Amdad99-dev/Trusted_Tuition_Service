@@ -3,7 +3,6 @@
   <a class="back-link" href="/admin/tuitions/<%= tuition.code %>">← Back to tuition <%= tuition.code %></a>
   <div class="page-head">
     <h1>Edit tuition <span class="id-badge">ID <%= tuition.code %></span></h1>
-    <p class="muted">Fix anything the guardian wrote wrongly (for example the salary). When you save, the new details appear on the website, the poster and the Facebook post, and the corrected post is sent to your Telegram. The ID, status and posting date do not change.</p>
   </div>
   <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert">Please fix the highlighted fields.</div><% } %>
 
@@ -15,7 +14,7 @@
     <h2 class="form-section field-wide">Tuition</h2>
     <%- include('../partials/field', { f: { name: 'subject', label: 'Subject', required: true, maxlength: 100 } }) %>
     <%- include('../partials/field', { f: { name: 'tutorDepartment', label: 'Preferred tutor department', maxlength: 80 } }) %>
-    <%- include('../partials/field', { f: { name: 'classLevel', label: 'Class', type: 'select', required: true, options: optionList('classLevels') } }) %>
+    <%- include('../partials/class-box', { cb: { name: 'classLevel', label: 'Class', value: values.classLevel, error: errors.classLevel, required: true } }) %>
     <%- include('../partials/field', { f: { name: 'medium', label: 'Medium', type: 'select', required: true, options: optionList('mediums') } }) %>
     <%- include('../partials/field', { f: { name: 'institution', label: 'Student school / college', maxlength: 120, wide: true } }) %>
     <%- include('../partials/field', { f: { name: 'studentGender', label: 'Student', type: 'select', required: true, options: optionList('studentGenders') } }) %>

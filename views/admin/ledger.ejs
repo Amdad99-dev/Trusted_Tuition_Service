@@ -1,0 +1,124 @@
+<%- include('../partials/header', { pageTitle: 'Ledger', noindex: true }) %>
+<main id="main" class="container section">
+  <div class="page-head">
+    <h1>📒 Ledger</h1>
+    <p class="muted">Every filled tuition is added here by itself, with the tutor's number (the tutor's ID), the guardian's number and the area. Click any cell to change it: it is saved as soon as you leave the cell. Type the media fee the tutor paid in the <strong>Media fee</strong> column.</p>
+  </div>
+  <% if (flash) { %><div class="alert alert-ok" role="status"><%= flash %></div><% } %>
+
+  <ul class="stat-cards">
+    <li><strong><%= sum.count %></strong><span>Tuitions in this list</span></li>
+    <li><strong><%= teachers.length %></strong><span>Tutors (by mobile number)</span></li>
+    <li><strong>৳<span id="total-fee"><%= sum.fee %></span></strong><span>Media fee collected</span></li>
+    <li class="<%= sum.missingFee ? 'needs-action' : '' %>"><strong><%= sum.missingFee %></strong><span>Rows without a media fee</span></li>
+  </ul>
+
+  <form class="sheet-search" method="get" action="/admin/ledger" role="search">
+    <input type="hidden" name="view" value="<%= view %>">
+    <input class="input" type="search" name="q" value="<%= q %>" maxlength="80" placeholder="Search: tutor name, any part of a number, area, address, tuition ID..." aria-label="Search the ledger">
+    <button class="btn btn-primary" type="submit">Search</button>
+    <% if (q) { %><a class="btn btn-ghost" href="/admin/ledger?view=<%= view %>">Clear</a><% } %>
+  </form>
+
+  <div class="tabs" role="tablist">
+    <a class="tab<%= view === 'tuitions' ? ' active' : '' %>" href="/admin/ledger?view=tuitions<%= q ? '&q=' + encodeURIComponent(q) : '' %>">Tuitions <span class="count"><%= sum.count %></span></a>
+    <a class="tab<%= view === 'teachers' ? ' active' : '' %>" href="/admin/ledger?view=teachers<%= q ? '&q=' + encodeURIComponent(q) : '' %>">Tutors <span class="count"><%= teachers.length %></span></a>
+    <a class="tab tab-right" href="/admin/ledger.csv<%= q ? '?q=' + encodeURIComponent(q) : '' %>">⬇ Download for Google Sheets / Excel</a>
+  </div>
+
+  <noscript><div class="alert alert-error">The sheet needs JavaScript to save your changes.</div></noscript>
+  <p class="sheet-status" id="sheet-status" role="status" aria-live="polite"></p>
+
+  <div class="sheet-wrap" data-sheet data-csrf="<%= csrfToken %>">
+  <% if (view === 'tuitions') { %>
+    <% if (rows.length) { %>
+    <div class="table-wrap">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th class="c-no">#</th><th class="c-id">Tuition ID</th><th class="c-date">Date</th>
+            <th class="c-md">Guardian name</th><th class="c-ph">Guardian number</th>
+            <th class="c-md">Teacher name</th><th class="c-ph">Teacher number (ID)</th>
+            <th class="c-lg">Teacher address</th><th class="c-md">Area</th><th class="c-sm">Salary ৳</th>
+            <th class="c-fee">Media fee paid ৳</th><th class="c-lg">Note</th><th class="c-x"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach(function (r, i) { %>
+          <tr id="row-<%= r._id %>">
+            <td class="c-no"><%= i + 1 %></td>
+            <td><input class="cell" data-field="tuitionCode" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.tuitionCode || '' %>" aria-label="Tuition ID"></td>
+            <td><input class="cell" type="date" data-field="filledAt" data-id="<%= r._id %>" value="<%= r.dateInput %>" aria-label="Date"></td>
+            <td><input class="cell" data-field="guardianName" data-id="<%= r._id %>" maxlength="80" value="<%= r.guardianName %>" aria-label="Guardian name"></td>
+            <td><input class="cell" type="tel" data-field="guardianPhone" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.guardianPhone %>" aria-label="Guardian number"></td>
+            <td><input class="cell" data-field="teacherName" data-id="<%= r._id %>" maxlength="80" value="<%= r.teacherName %>" aria-label="Teacher name"></td>
+            <td><input class="cell" type="tel" data-field="teacherPhone" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.teacherPhone %>" aria-label="Teacher number"></td>
+            <td><input class="cell" data-field="teacherAddress" data-id="<%= r._id %>" maxlength="150" value="<%= r.teacherAddress %>" title="<%= r.teacherInfo %>" aria-label="Teacher address"></td>
+            <td><input class="cell" data-field="area" data-id="<%= r._id %>" maxlength="80" value="<%= r.area %>" aria-label="Area"></td>
+            <td><input class="cell" data-field="salary" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.salary === null || r.salary === undefined ? '' : r.salary %>" aria-label="Salary"></td>
+            <td><input class="cell cell-fee" data-field="mediaFee" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.mediaFee === null || r.mediaFee === undefined ? '' : r.mediaFee %>" placeholder="<%= r.feeHint ? r.feeHint : '' %>" aria-label="Media fee paid"></td>
+            <td><input class="cell" data-field="note" data-id="<%= r._id %>" maxlength="300" value="<%= r.note %>" aria-label="Note"></td>
+            <td class="c-x">
+              <% if (r.teacherPhone) { %><a class="icon-link" href="/admin/ledger?view=tuitions&q=<%= r.teacherPhone %>" title="Show every tuition of this tutor">🔎</a><% } %>
+              <form method="post" action="/admin/ledger/<%= r._id %>/delete" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="icon-btn" type="submit" title="Delete this row" aria-label="Delete this row" data-confirm="Delete this row from the ledger? This cannot be undone.">🗑</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (cut) { %><p class="muted small">Showing the newest 500 of <%= matched %> rows. Use the search to narrow it down.</p><% } %>
+    <p class="muted small">Grey numbers in the media fee column are a guess (<%= mediaFeePercent %>% of the salary): type the real amount to replace it.</p>
+    <% } else { %>
+      <div class="empty"><p><%= q ? 'No row matches your search.' : 'No filled tuition yet. When you press "Mark as filled" on a tuition, it appears here by itself.' %></p></div>
+    <% } %>
+  <% } else { %>
+    <% if (teachers.length) { %>
+    <div class="table-wrap">
+      <table class="sheet">
+        <thead>
+          <tr><th class="c-no">#</th><th class="c-ph">Teacher number (ID)</th><th class="c-md">Name</th><th class="c-lg">Address</th><th class="c-md">University / department</th><th class="c-sm">Tuitions</th><th class="c-lg">Tuition IDs</th><th class="c-fee">Media fee paid ৳</th><th class="c-date">Last tuition</th><th class="c-x"></th></tr>
+        </thead>
+        <tbody>
+          <% teachers.forEach(function (t, i) { %>
+          <tr>
+            <td class="c-no"><%= i + 1 %></td>
+            <td><a href="tel:<%= t.phone %>"><strong><%= t.phone %></strong></a></td>
+            <td><input class="cell" data-teacher="<%= t.phone %>" data-field="teacherName" maxlength="80" value="<%= t.name %>" aria-label="Tutor name"></td>
+            <td><input class="cell" data-teacher="<%= t.phone %>" data-field="teacherAddress" maxlength="150" value="<%= t.address %>" aria-label="Tutor address"></td>
+            <td class="muted small"><%= t.info %></td>
+            <td><strong><%= t.count %></strong></td>
+            <td class="small"><% t.codes.forEach(function (c, j) { %><a href="/admin/tuitions/<%= c %>">#<%= c %></a><%= j < t.codes.length - 1 ? ', ' : '' %><% }) %></td>
+            <td><strong>৳<%= t.totalFee %></strong><% if (t.feeCount < t.count) { %> <span class="muted small">(<%= t.count - t.feeCount %> without fee)</span><% } %></td>
+            <td class="small"><%= formatDate(t.lastAt) %></td>
+            <td class="c-x"><a class="icon-link" href="/admin/ledger?view=tuitions&q=<%= t.phone %>" title="Show the rows of this tutor">🔎</a></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">The number is the tutor's ID: rows with the same number are the same tutor. Changing a name or address here changes it in all of that tutor's rows.</p>
+    <% } else { %>
+      <div class="empty"><p><%= q ? 'No tutor matches your search.' : 'No tutor yet. Tutors appear here when a filled tuition has a selected tutor.' %></p></div>
+    <% } %>
+  <% } %>
+  </div>
+
+  <details class="panel fb-import">
+    <summary><strong>➕ Add a row by hand</strong> <span class="muted small">(for tuitions filled before this sheet existed)</span></summary>
+    <form method="post" action="/admin/ledger/new" class="form-grid" data-once>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label class="label" for="n-code">Tuition ID</label><input class="input" id="n-code" name="tuitionCode" inputmode="numeric"></div>
+      <div class="field"><label class="label" for="n-phone">Teacher number (ID)</label><input class="input" id="n-phone" name="teacherPhone" type="tel" inputmode="numeric"></div>
+      <div class="field"><label class="label" for="n-name">Teacher name</label><input class="input" id="n-name" name="teacherName" maxlength="80"></div>
+      <div class="field"><label class="label" for="n-addr">Teacher address</label><input class="input" id="n-addr" name="teacherAddress" maxlength="150"></div>
+      <div class="field"><label class="label" for="n-fee">Media fee paid ৳</label><input class="input" id="n-fee" name="mediaFee" inputmode="numeric"></div>
+      <div class="field field-wide"><button class="btn btn-primary" type="submit">Add row</button></div>
+    </form>
+  </details>
+</main>
+<script src="/ledger.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/footer') %>

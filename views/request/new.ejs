@@ -23,7 +23,7 @@
     <!-- Preferred tutor department: type or pick (optional) -->
     <%- include('../partials/pick-box', { pb: { name: 'tutorDepartment', label: lang === 'en' ? 'Preferred Tutor Department' : 'পছন্দের টিউটরের বিভাগ', pick: 'dept', value: values.tutorDepartment, error: errors.tutorDepartment, optional: true, wide: true, maxlength: 80, hint: true, placeholder: lang === 'en' ? 'Any department: type or pick' : 'যেকোনো বিভাগ: লিখুন বা বেছে নিন' } }) %>
 
-    <%- include('../partials/field', { f: { name: 'classLevel', label: 'req.class', type: 'select', required: true, options: optionList('classLevels') } }) %>
+    <%- include('../partials/class-box', { cb: { name: 'classLevel', label: t('req.class'), value: values.classLevel, error: errors.classLevel, required: true } }) %>
     <%- include('../partials/field', { f: { name: 'medium', label: 'req.medium', type: 'select', required: true, options: optionList('mediums') } }) %>
 
     <!-- Student's school / madrasah / college: type or pick (optional) -->

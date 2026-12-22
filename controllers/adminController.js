@@ -36,7 +36,7 @@ const parsePage = (raw) => { const n = parseInt(raw, 10); return Number.isIntege
 const flashOf = (q) => (typeof q === 'string' && FLASH[q] ? FLASH[q] : '');
 
 /** `ratings` (optional): { issue(code, opts), panel(tuition, apps, opts) } from services/ratingInvites.js. `reviews` / `suggestions` only give the dashboard its counters. */
-function createAdminController({ config, tuitions, applications, notifier = silentNotifier, ratings = null, reviews = null, suggestions = null, facebookRating = null }) {
+function createAdminController({ config, tuitions, applications, notifier = silentNotifier, ratings = null, reviews = null, suggestions = null, facebookRating = null, ledgerSync = null }) {
   const helpers = {
     whatsappLink, telLink, formatBdMobile, waGuardianMenu: guardianMenu, waTutorMenu: tutorMenu,
     tutorChatText: (name, code) => tutorSelectedChatText({ name, code, hotline: config.site.contactPhone }), // "Chat with Tutor" opener
@@ -124,6 +124,8 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       if (!updated) return next();
       // "Fill up": the guardian and the selected tutor each get a one-time rating link (never blocks or breaks the status change)
       if (status === 'filled' && ratings) await ratings.issue(code, { base: ratingBase(req) });
+      // ... and the tuition, the tutor's number and the guardian's number are added to the Ledger sheet by themselves
+      if (status === 'filled' && ledgerSync) await ledgerSync.fill(code);
       const flash = status === 'open' && req.body.reopen ? 'reopened' : STATUS_FLASH[status];
       const back = safeNext(req.body.next, '/admin') || `/admin/tuitions/${code}`;
       const sep = back.includes('?') ? '&' : '?';
@@ -143,6 +145,7 @@ function createAdminController({ config, tuitions, applications, notifier = sile
       if (!APPLICATION_STATUSES.includes(status)) return next();
       const updated = await applications.setStatus(req.params.id, status);
       if (!updated) return next();
+      if (status === 'selected' && ledgerSync) await ledgerSync.fill(updated.tuitionCode); // a tutor picked after "filled" joins the Ledger row
       return res.redirect(303, `/admin/tuitions/${updated.tuitionCode}?ok=app-updated`);
     },
 
@@ -167,6 +170,7 @@ function createAdminController({ config, tuitions, applications, notifier = sile
         result = { ok: false, error: 'SMS error' };
       }
       await applications.setStatus(app._id, 'selected');
+      if (ledgerSync) await ledgerSync.fill(app.tuitionCode);
       if (!result.skipped) await applications.recordSms(app._id, { kind: 'accepted', ok: result.ok, error: result.error });
       const flash = result.skipped ? 'accepted-nosms' : result.ok ? 'accepted-sms' : 'accepted-smsfail';
       return res.redirect(303, `/admin/tuitions/${tuition.code}?ok=${flash}`);

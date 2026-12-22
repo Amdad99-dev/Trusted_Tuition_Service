@@ -61,6 +61,12 @@
     <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('rv.submit') %></button></div>
   </form>
 
-  <p class="center"><a href="/suggest"><%= t('rv.suggestLink') %> →</a></p>
+  <aside class="suggest-card">
+    <div>
+      <strong>💡 <%= t('rv.suggestTitle') %></strong>
+      <p><%= t('rv.suggestText') %></p>
+    </div>
+    <a class="btn btn-accent" href="/suggest"><%= t('rv.suggestBtn') %></a>
+  </aside>
 </main>
 <%- include('../partials/footer') %>

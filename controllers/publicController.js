@@ -1,6 +1,6 @@
 'use strict';
 const { validateGuardianRequest, validateTutorApplication } = require('../utils/validation');
-const { CLASS_LEVEL_VALUES, MEDIUM_VALUES, AREA_VALUES, optionLabel } = require('../utils/options');
+const { isClassValue, MEDIUM_VALUES, AREA_VALUES, optionLabel } = require('../utils/options');
 const { silentNotifier } = require('../services/notifier');
 const { buildQuery } = require('../utils/text');
 const { tuitionDetailLines, applicationDetailLines } = require('../utils/messages');
@@ -38,7 +38,7 @@ function createPublicController({ tuitions, applications, reviews = null, facebo
     async list(req, res) {
       const filters = {
         q: shortText(req.query.q),
-        classLevel: oneOf(req.query.classLevel, CLASS_LEVEL_VALUES),
+        classLevel: isClassValue(req.query.classLevel) ? req.query.classLevel : '',
         medium: oneOf(req.query.medium, MEDIUM_VALUES),
         area: oneOf(req.query.area, AREA_VALUES),
         sort: req.query.sort === 'salary' ? 'salary' : 'new',

@@ -5,7 +5,8 @@
  * Everything is read from the database, so the home page, the poster, the Facebook post
  * and the Telegram message all show the corrected data; Telegram gets the corrected post.
  */
-const { validateGuardianRequest, validateTutorApplication } = require('../utils/validation');
+const { validateGuardianRequest, validateTutorApplication, parseGpa } = require('../utils/validation');
+const { cleanLine } = require('../utils/text');
 const { buildPost, siteBase } = require('../utils/facebookPost');
 const { optionLabel } = require('../utils/options');
 const { silentNotifier } = require('../services/notifier');
@@ -72,8 +73,19 @@ function createEditController({ config, tuitions, applications, reviews = null, 
       const app = await applications.getById(req.params.id);
       if (!app) return next();
       // The tuition ID of an application never changes here: the form's "ID" box is filled by us.
-      const v = validateTutorApplication({ ...(req.body || {}), tuitionCodes: String(app.tuitionCode), website: '' });
-      if (!v.ok) return res.status(422).render('admin/edit-application', { app, values: v.values, errors: v.errors, noindex: true });
+      // SSC / HSC results: the owner may write anything (a GPA is tidied up, other text such as "A+" is kept as typed).
+      const body = req.body || {};
+      const v = validateTutorApplication({ ...body, tuitionCodes: String(app.tuitionCode), sscResult: '5', hscResult: '5', website: '' });
+      const raw = { sscResult: cleanLine(body.sscResult), hscResult: cleanLine(body.hscResult) };
+      for (const k of ['sscResult', 'hscResult']) {
+        delete v.errors[k];
+        if (!raw[k]) v.errors[k] = { key: 'err.required', params: {} };
+        else if (raw[k].length > 30) v.errors[k] = { key: 'err.maxLength', params: { max: 30 } };
+        v.values[k] = raw[k];
+      }
+      if (Object.keys(v.errors).length) return res.status(422).render('admin/edit-application', { app, values: v.values, errors: v.errors, noindex: true });
+      v.data.sscResult = parseGpa(raw.sscResult) || raw.sscResult;
+      v.data.hscResult = parseGpa(raw.hscResult) || raw.hscResult;
       const r = await applications.adminUpdate(req.params.id, v.data);
       if (r.duplicate) {
         return res.status(422).render('admin/edit-application', {

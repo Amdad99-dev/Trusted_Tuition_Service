@@ -21,6 +21,8 @@ const { createReviewController } = require('./controllers/reviewController');
 const { createEditController } = require('./controllers/editController');
 const { createReviewRouter, mountAdminExtras } = require('./routes/reviewRoutes');
 const { createRatingInvites } = require('./services/ratingInvites');
+const { createLedgerController } = require('./controllers/ledgerController');
+const { createLedgerSync } = require('./services/ledgerService');
 const { createWhatsAppCloud } = require('./services/whatsappCloud');
 const { createFacebookRating } = require('./services/facebookRating');
 const logger = require('./logger');
@@ -77,8 +79,10 @@ function createApp({ config, services, isDbReady, notifier = silentNotifier, wha
   const ratings = services.reviews
     ? createRatingInvites({ reviews: services.reviews, tuitions: services.tuitions, applications: services.applications, config, whatsappCloud, log: logger })
     : null;
+  const ledgerSync = services.ledger ? createLedgerSync({ ledger: services.ledger, tuitions: services.tuitions, applications: services.applications, log: logger }) : null;
+  const ledgerController = services.ledger ? createLedgerController({ ledger: services.ledger, config }) : null;
   const adminController = createAdminController({
-    config, tuitions: services.tuitions, applications: services.applications, notifier, ratings, reviews: services.reviews, suggestions: services.suggestions, facebookRating,
+    config, tuitions: services.tuitions, applications: services.applications, notifier, ratings, reviews: services.reviews, suggestions: services.suggestions, facebookRating, ledgerSync,
   });
   const editController = createEditController({ config, tuitions: services.tuitions, applications: services.applications, reviews: services.reviews, facebookRating, notifier });
   const reviewController = services.reviews && services.suggestions
@@ -87,7 +91,7 @@ function createApp({ config, services, isDbReady, notifier = silentNotifier, wha
 
   app.use('/admin', createAdminRouter({
     controller: adminController, guard: requireAdmin(config), db, loginLimiter,
-    extend: (router) => mountAdminExtras(router, { reviewController, editController, db }),
+    extend: (router) => mountAdminExtras(router, { reviewController, editController, ledgerController, db }),
   }));
   if (reviewController) app.use('/', createReviewRouter({ controller: reviewController, db, formLimiter }));
   app.use('/', createPublicRouter({ controller: publicController, db, formLimiter, pageCache: createPageCache({ ttlMs: config.pageCacheMs }) }));

@@ -7,7 +7,7 @@
 const Tuition = require('../models/Tuition');
 const Application = require('../models/Application');
 const Counter = require('../models/Counter');
-const { CLASS_LEVEL_VALUES, MEDIUM_VALUES, AREA_VALUES, TUITION_STATUSES } = require('../utils/options');
+const { isClassValue, MEDIUM_VALUES, AREA_VALUES, TUITION_STATUSES } = require('../utils/options');
 const { escapeRegex } = require('../utils/text');
 const { normalizeBdMobile } = require('../utils/phone');
 
@@ -65,7 +65,7 @@ function createTuitionService({ vault }) {
       const rx = new RegExp(escapeRegex(q), 'i');
       filter.$or = [{ subject: rx }, { area: rx }, { areaOther: rx }, { institution: rx }];
     }
-    if (CLASS_LEVEL_VALUES.includes(classLevel)) filter.classLevel = classLevel;
+    if (isClassValue(classLevel)) filter.classLevel = classLevel;
     if (MEDIUM_VALUES.includes(medium)) filter.medium = medium;
     if (AREA_VALUES.includes(area)) filter.area = area;
 

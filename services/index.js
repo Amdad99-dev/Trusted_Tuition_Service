@@ -5,6 +5,7 @@ const { createTuitionService } = require('./tuitionService');
 const { createApplicationService } = require('./applicationService');
 const { createReviewService } = require('./reviewService');
 const { createSuggestionService } = require('./suggestionService');
+const { createLedgerService } = require('./ledgerService');
 
 /**
  * Builds the services the website uses.
@@ -16,6 +17,7 @@ function createServices({ config, vault = createVault(config.dataKey), cacheTtlM
   const applications = createApplicationService({ vault });
   const rawReviews = createReviewService({ vault });
   const suggestions = createSuggestionService();
+  const ledger = createLedgerService({ vault });
   const cache = createCache({ ttlMs: cacheTtlMs });
   const afterWrite = (fn) => async (...args) => { try { return await fn(...args); } finally { cache.clear(); } };
 
@@ -38,7 +40,7 @@ function createServices({ config, vault = createVault(config.dataKey), cacheTtlM
     setApproved: afterWrite(rawReviews.setApproved),
     remove: afterWrite(rawReviews.remove),
   };
-  return { tuitions, applications, reviews, suggestions, vault, cache };
+  return { tuitions, applications, reviews, suggestions, ledger, vault, cache };
 }
 
 module.exports = { createServices };

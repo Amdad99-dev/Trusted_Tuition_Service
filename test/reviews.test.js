@@ -357,7 +357,9 @@ test('OWNER EDIT: a tutor form can be corrected too (phone duplicate and bad GPA
     const [a, b] = s.fake.state.apps;
     const form = await s.req(`/admin/applications/${a._id}/edit`); assert.equal(form.status, 200); assert.match(form.text, /value="Karim Hossain"/);
     assert.equal((await s.req('/admin/applications/nope/edit')).status, 404);
-    assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ hscResult: '9' }) })).status, 422);
+    assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ hscResult: '' }) })).status, 422);
+    assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ sscResult: 'A+', hscResult: 'GPA 4,83' }) })).status, 303);
+    assert.equal(a.sscResult, 'A+', 'the owner may write any result'); assert.equal(a.hscResult, '4.83', 'a GPA is tidied up');
     const dup = await adminPost(s, `/admin/applications/${b._id}/edit`, { ...tutorForm({ tutorPhone: TUTOR_PHONE }) });
     assert.equal(dup.status, 422); assert.match(dup.text, /already uses this number/);
     const ok = await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ experience: '5 years', department: 'EEE' }) });
@@ -413,7 +415,7 @@ test('FACEBOOK POST: teachers / women teachers / both, friends line, website rat
   assert.match(any, /✅ পড়াতে আগ্রহী শিক্ষক\/ শিক্ষিকাগণ আবেদন করবেন যেভাবে:/); assert.match(any, /পরিচিত শিক্ষক\/ শিক্ষিকা বন্ধুদের কাছেও শেয়ার করে দিন/);
   assert.doesNotMatch(any, /আমাদের রেটিং/, 'no reviews yet = no rating line');
   const rated = buildPost({ ...base, tutorGender: 'any' }, { ...o, rating: { average: 4.8, count: 12 } });
-  assert.match(rated, /⭐ আমাদের রেটিং: ★★★★★ ৪\.৮\/৫ \(১২ জন\)/); assert.match(rated, /https:\/\/x\.example\/reviews/);
+  assert.match(rated, /⭐ আমাদের রেটিং: ★★★★★ ৪\.৮\/৫\.০\n👉 রিভিউ দেখুন/); assert.doesNotMatch(rated, /জন\)/, 'no head count in the post'); assert.match(rated, /https:\/\/x\.example\/reviews/);
 });
 
 test('FACEBOOK RATING: read from the Graph API (cached, failures hidden) or set by hand, shown next to the website rating', async () => {
@@ -454,7 +456,7 @@ test('FACEBOOK POST from the site includes the website rating once reviews exist
     assert.doesNotMatch(s.notifier.calls.guardian[0].postText, /আমাদের রেটিং/);
     s.fake.state.reviews.push({ _id: 'r1', role: 'guardian', rating: 5, isApproved: true, createdAt: new Date() });
     await s.post('/request', guardianForm({ subject: 'English' }));
-    assert.match(s.notifier.calls.guardian[1].postText, /⭐ আমাদের রেটিং: ★★★★★ ৫\.০\/৫ \(১ জন\)/);
+    assert.match(s.notifier.calls.guardian[1].postText, /⭐ আমাদের রেটিং: ★★★★★ ৫\.০\/৫\.০\n/);
   } finally { await s.close(); }
 });
 
@@ -468,7 +470,7 @@ test('OVERALL rating: website + Facebook combined (weighted), shown only when bo
     await s.req('/lang/en');
     for (const p of ['/', '/reviews']) { const t = (await s.req(p)).text; assert.match(t, /Overall \(website \+ Facebook\):/, p); assert.match(t, /4\.3\/5/, p); }
     await s.post('/request', guardianForm());
-    assert.match(s.notifier.calls.guardian[0].postText, /৪\.৩\/৫ \(৪ জন\)/, 'Facebook post shows the same overall rating');
+    assert.match(s.notifier.calls.guardian[0].postText, /৪\.৩\/৫\.০\n/, 'Facebook post shows the same overall rating');
   } finally { await s.close(); }
 });
 
@@ -523,6 +525,57 @@ test('ONE REVIEW, TWO PLACES: the owner copies a Facebook review to the website 
     await adminLogin(s);
     const admin = (await s.req('/admin/reviews')).text;
     assert.match(admin, /Add a review from Facebook/); assert.match(admin, /Copy for Facebook/);
-    assert.match(admin, /★★★★★ 5\/5\n“ভালো”\n— S\*\*\* \(শিক্ষক\)\nTrusted Tuition Service/);
+    assert.match(admin, /★★★★★ 5\.0\/5\.0\n“ভালো”\n— S\*\*\* \(শিক্ষক\)\nTrusted Tuition Service/);
+  } finally { await s.close(); }
+});
+
+test('CLASS BOX: class 11/12 exist, SSC/HSC show the next two exam years (rolling), any class can be typed', async () => {
+  const { OPTIONS, optionLabel, resolveClassLevel, isClassValue } = require('../utils/options');
+  const { validateGuardianRequest } = require('../utils/validation');
+  const list = (now) => OPTIONS.classLevels.map((x) => x.value);
+  const y = new Date().getFullYear();
+  for (const v of ['class-9', 'class-10', 'class-11', 'class-12', 'ssc', 'hsc']) assert.ok(list().includes(v), v);
+  for (const v of [`ssc-${y + 1}`, `ssc-${y + 2}`, `hsc-${y + 1}`, `hsc-${y + 2}`]) assert.ok(list().includes(v), v);
+  assert.ok(!list().includes(`ssc-${y}`), 'this year is already rolled out of the list');
+  assert.equal(optionLabel('classLevels', 'ssc-2027', 'bn'), 'এসএসসি ২০২৭ পরীক্ষার্থী'); assert.equal(optionLabel('classLevels', 'hsc-2028', 'en'), 'HSC 2028 examinee');
+  // rolling: in 2027 the list starts at 2028
+  const rolled = require('../utils/options');
+  assert.equal(resolveClassLevel('SSC 27', new Date('2026-12-22')), 'ssc-2027'); assert.equal(resolveClassLevel('এইচএসসি ২৮'), 'hsc-2028');
+  assert.equal(resolveClassLevel('Class 9'), 'class-9'); assert.equal(resolveClassLevel('নবম শ্রেণি'), 'class-9'); assert.equal(resolveClassLevel('class 11'), 'class-11');
+  assert.equal(resolveClassLevel('  Class 11   Science '), 'Class 11 Science', 'typed classes are kept as typed');
+  assert.equal(resolveClassLevel(''), ''); assert.equal(resolveClassLevel('x'.repeat(100)).length, 40);
+  assert.ok(isClassValue('class-11') && isClassValue('ssc-2028') && !isClassValue('hacker') && !isClassValue({ $ne: 1 }) && !isClassValue('ssc-1990'));
+  const base = { guardianName: 'Rahim', guardianPhone: '01712345678', subject: 'Math', medium: 'bangla', studentGender: 'male', area: 'Kolatoli', daysPerWeek: '3', salary: '5000', consent: 'on' };
+  assert.equal(validateGuardianRequest({ ...base, classLevel: 'SSC 2027 examinee' }).data.classLevel, 'ssc-2027');
+  assert.equal(validateGuardianRequest({ ...base, classLevel: 'Diploma 2nd year' }).data.classLevel, 'Diploma 2nd year');
+  assert.ok(validateGuardianRequest({ ...base, classLevel: '' }).errors.classLevel);
+
+  const s = await boot(); await s.req('/lang/en');
+  try {
+    const form = (await s.req('/request')).text;
+    assert.match(form, /name="classLevel"[^>]*list="class-options"/); assert.match(form, /<option value="Class 11">/); assert.match(form, /<option value="SSC 2027 examinee">/);
+    await s.post('/request', guardianForm({ classLevel: 'HSC 2028 examinee' }));
+    await s.post('/request', guardianForm({ classLevel: 'Class 11 Science', subject: 'Physics' }));
+    assert.deepEqual(s.fake.state.tuitions.map((t) => t.classLevel), ['hsc-2028', 'Class 11 Science']);
+    const list2 = (await s.req('/tuitions')).text;
+    assert.match(list2, /HSC 2028 examinee/); assert.match(list2, /Class 11 Science/);
+    await adminLogin(s);
+    const edit = (await s.req('/admin/tuitions/1001/edit')).text;
+    assert.match(edit, /value="HSC 2028 examinee"/); assert.doesNotMatch(edit, /Fix anything the guardian wrote wrongly/, 'the long note is gone');
+    assert.doesNotMatch((await s.req('/admin/applications/x/edit')).text, /Fix anything the tutor/);
+    assert.match((await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ classLevel: 'Class 12' }) })).location, /ok=edited/); assert.equal(s.fake.state.tuitions[0].classLevel, 'class-12');
+  } finally { await s.close(); }
+});
+
+test('RATING FORMAT: 5.0/5.0 everywhere, and the suggestion box at the bottom of the reviews page', async () => {
+  const s = await boot();
+  try {
+    s.fake.state.reviews.push({ _id: 'r1', role: 'guardian', rating: 5, isApproved: true, source: 'public_form', reviewerName: 'S***', comment: 'ভালো', createdAt: new Date() });
+    await s.req('/lang/en');
+    for (const p of ['/', '/reviews']) { const t = (await s.req(p)).text; assert.match(t, /5\.0\/5\.0/, p); assert.doesNotMatch(t, /5\.0\/5(?!\.)/, p); }
+    const page = (await s.req('/reviews')).text;
+    assert.match(page, /class="suggest-card"/); assert.match(page, /Have an idea to make our service better\?/); assert.match(page, /href="\/suggest"/);
+    await s.req('/lang/bn');
+    assert.match((await s.req('/reviews')).text, /৫\.০\/৫\.০/); assert.match((await s.req('/reviews')).text, /সার্ভিস আরও ভালো করার কোনো আইডিয়া আছে\?/);
   } finally { await s.close(); }
 });

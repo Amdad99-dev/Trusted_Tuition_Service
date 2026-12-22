@@ -34,7 +34,7 @@
           <td data-label="Date"><span class="small"><%= formatDate(r.createdAt, true) %></span></td>
           <td data-label="Status"><span class="status <%= r.isApproved ? 'status-open' : 'status-pending' %>"><%= r.isApproved ? 'public' : 'waiting' %></span></td>
           <td data-label="Share on Facebook">
-            <% if (r.isApproved && r.source !== 'facebook') { const shareText = [stars(r.rating) + ' ' + r.rating + '/5', (r.comment ? '“' + r.comment + '”' : ''), '— ' + (r.reviewerName || 'Guardian/Tutor') + ' (' + ({ guardian: 'অভিভাবক', teacher: 'শিক্ষক', guest: 'ভিজিটর' }[r.role]) + ')', 'Trusted Tuition Service, কক্সবাজার'].filter(Boolean).join('\n'); %>
+            <% if (r.isApproved && r.source !== 'facebook') { const shareText = [stars(r.rating) + ' ' + ratingNumber(r.rating) + '/5.0', (r.comment ? '“' + r.comment + '”' : ''), '— ' + (r.reviewerName || 'Guardian/Tutor') + ' (' + ({ guardian: 'অভিভাবক', teacher: 'শিক্ষক', guest: 'ভিজিটর' }[r.role]) + ')', 'Trusted Tuition Service, কক্সবাজার'].filter(Boolean).join('\n'); %>
               <textarea class="input" id="share-<%= r._id %>" rows="3" readonly><%= shareText %></textarea>
               <button type="button" class="btn btn-ghost btn-xs" data-copy="share-<%= r._id %>">📋 Copy for Facebook</button>
             <% } else { %><span class="muted small">—</span><% } %>

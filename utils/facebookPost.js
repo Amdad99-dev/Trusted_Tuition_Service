@@ -61,7 +61,7 @@ function buildPost(t, o = {}) {
     [
       site ? `🌐 ওয়েবসাইট (সব আপডেট): ${site}` : '',
       // website rating (only when there are approved reviews): `o.rating` = { average, count }
-      o.rating && o.rating.count ? `⭐ আমাদের রেটিং: ${bnStars(o.rating.average)} ${bnRating(o.rating.average)}/৫ (${bnNum(o.rating.count)} জন)${site ? `\n👉 রিভিউ দেখুন: ${site}/reviews` : ''}` : '',
+      o.rating && o.rating.count ? `⭐ আমাদের রেটিং: ${bnStars(o.rating.average)} ${bnRating(o.rating.average)}/৫.০${site ? `\n👉 রিভিউ দেখুন: ${site}/reviews` : ''}` : '',
       // short invitations next to the links. Facebook Pages have a "Follow" button now (the old "Like" button is gone)
       `🔔 নতুন টিউশনের খবর সবার আগে পেতে:\n📢 WhatsApp গ্রুপে Join করুন: ${one(process.env.WHATSAPP_GROUP_URL) || DEFAULT_WA_GROUP}\n📘 ফেসবুক পেজ Follow করুন: ${one(process.env.POST_FACEBOOK_URL) || DEFAULT_FB_PAGE}`,
       `☎️ হটলাইন / WhatsApp: ${hotline(o.hotline || process.env.CONTACT_PHONE || '01575866309')}`,

@@ -3,7 +3,6 @@
   <a class="back-link" href="/admin/tuitions/<%= app.tuitionCode %>">← Back to tuition <%= app.tuitionCode %></a>
   <div class="page-head">
     <h1>Edit tutor form <span class="id-badge">ID <%= app.tuitionCode %></span></h1>
-    <p class="muted">Fix anything the tutor wrote wrongly. The tuition ID and the status of this application do not change.</p>
   </div>
   <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert">Please fix the highlighted fields.</div><% } %>
 

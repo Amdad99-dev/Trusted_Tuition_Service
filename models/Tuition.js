@@ -26,7 +26,7 @@ const tuitionSchema = new mongoose.Schema(
     // ---------- PUBLIC ----------
     subject: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
     tutorDepartment: { type: String, trim: true, maxlength: 80, default: '' }, // অভিভাবকের পছন্দের ডিপার্টমেন্ট এখানে যোগ করা হলো
-    classLevel: { type: String, required: true, enum: O.CLASS_LEVEL_VALUES },
+    classLevel: { type: String, required: true, trim: true, maxlength: 40 }, // a listed class value ("class-9", "ssc-2027") or the class the guardian typed
     medium: { type: String, required: true, enum: O.MEDIUM_VALUES },
     institution: { type: String, trim: true, maxlength: 120, default: '' },
     studentGender: { type: String, required: true, enum: O.STUDENT_GENDER_VALUES },
