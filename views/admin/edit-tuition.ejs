@@ -4,7 +4,6 @@
   <div class="page-head">
     <h1>Edit tuition <span class="id-badge">ID <%= tuition.code %></span></h1>
   </div>
-  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert">Please fix the highlighted fields.</div><% } %>
 
   <form class="panel form-grid" method="post" action="/admin/tuitions/<%= tuition.code %>/edit" data-once novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -19,8 +18,7 @@
     <%- include('../partials/field', { f: { name: 'institution', label: 'Student school / college', maxlength: 120, wide: true } }) %>
     <%- include('../partials/field', { f: { name: 'studentGender', label: 'Student', type: 'select', required: true, options: optionList('studentGenders') } }) %>
     <%- include('../partials/field', { f: { name: 'tutorGender', label: 'Tutor wanted', type: 'select', required: true, options: optionList('tutorGenders') } }) %>
-    <%- include('../partials/field', { f: { name: 'areaText', label: 'Area (pick a known place or type any place)', required: true, maxlength: 80, list: 'edit-areas' } }) %>
-    <datalist id="edit-areas"><% areaGroups().forEach(function (g) { g.options.forEach(function (o) { %><option value="<%= o.label %>"><% }) }) %></datalist>
+    <%- include('../partials/pick-box', { pb: { name: 'area', label: 'Area (pick a known place or type any place)', pick: 'area', value: values.area, required: true, maxlength: 80 } }) %>
     <%- include('../partials/field', { f: { name: 'daysPerWeek', label: 'Days per week', type: 'select', required: true, options: [1,2,3,4,5,6,7].map(function (d) { return { value: String(d), label: String(d) }; }) } }) %>
     <%- include('../partials/field', { f: { name: 'preferredTime', label: 'Preferred time', maxlength: 60 } }) %>
     <%- include('../partials/field', { f: { name: 'salary', label: 'Salary per month (৳)', required: true, maxlength: 9, inputmode: 'numeric', digitsOnly: true } }) %>
@@ -32,4 +30,6 @@
     </div>
   </form>
 </main>
+<script type="application/json" id="pick-data"><%- JSON.stringify({ area: pickLists.areaIndex(), class: pickLists.classIndex() }).replace(/</g, '\\u003c') %></script>
+<script src="/institution-search.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/footer') %>

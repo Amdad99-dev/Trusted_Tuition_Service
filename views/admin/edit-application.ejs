@@ -4,7 +4,6 @@
   <div class="page-head">
     <h1>Edit tutor form <span class="id-badge">ID <%= app.tuitionCode %></span></h1>
   </div>
-  <% if (Object.keys(errors).length) { %><div class="alert alert-error" role="alert">Please fix the highlighted fields.</div><% } %>
 
   <form class="panel form-grid" method="post" action="/admin/applications/<%= app._id %>/edit" data-once novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

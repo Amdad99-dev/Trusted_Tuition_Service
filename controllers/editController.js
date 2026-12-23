@@ -5,8 +5,7 @@
  * Everything is read from the database, so the home page, the poster, the Facebook post
  * and the Telegram message all show the corrected data; Telegram gets the corrected post.
  */
-const { validateGuardianRequest, validateTutorApplication, parseGpa } = require('../utils/validation');
-const { cleanLine } = require('../utils/text');
+const { adminTuitionData, adminApplicationData, saveAnyway } = require('../utils/adminEdit');
 const { buildPost, siteBase } = require('../utils/facebookPost');
 const { optionLabel } = require('../utils/options');
 const { silentNotifier } = require('../services/notifier');
@@ -19,7 +18,7 @@ const tuitionValues = (t) => ({
   guardianName: t.guardianName || '', guardianPhone: t.guardianPhone || '', subject: t.subject || '',
   tutorDepartment: t.tutorDepartment || '', classLevel: t.classLevel || '', medium: t.medium || '',
   institution: t.institution || '', studentGender: t.studentGender || '', tutorGender: t.tutorGender || 'any',
-  areaText: placeText(t), address: t.address || '', daysPerWeek: String(t.daysPerWeek || ''),
+  area: placeText(t), address: t.address || '', daysPerWeek: String(t.daysPerWeek || ''),
   preferredTime: t.preferredTime || '', salary: String(t.salary || ''), details: t.details || '',
 });
 const appValues = (a) => ({
@@ -44,11 +43,9 @@ function createEditController({ config, tuitions, applications, reviews = null, 
       const code = parseCode(req.params.code);
       const tuition = code && (await tuitions.adminGetByCode(code));
       if (!tuition) return next();
-      // The owner needs no "consent" tick: the guardian already agreed when sending the form.
-      const v = validateGuardianRequest({ ...(req.body || {}), consent: 'on', website: '' });
-      if (!v.ok) return res.status(422).render('admin/edit-tuition', { tuition, values: v.values, errors: v.errors, noindex: true });
-
-      const updated = await tuitions.adminUpdate(code, v.data);
+      // The owner is always right: nothing is refused. What cannot be stored keeps its old value, no message is shown.
+      const data = adminTuitionData(req.body, tuition);
+      const updated = await saveAnyway((d) => tuitions.adminUpdate(code, d), data, tuition);
       if (!updated) return next();
       const rating = await websiteRating(reviews, facebookRating);
       safely(() => notifier.tuitionUpdated({
@@ -72,27 +69,11 @@ function createEditController({ config, tuitions, applications, reviews = null, 
     async applicationSubmit(req, res, next) {
       const app = await applications.getById(req.params.id);
       if (!app) return next();
-      // The tuition ID of an application never changes here: the form's "ID" box is filled by us.
-      // SSC / HSC results: the owner may write anything (a GPA is tidied up, other text such as "A+" is kept as typed).
-      const body = req.body || {};
-      const v = validateTutorApplication({ ...body, tuitionCodes: String(app.tuitionCode), sscResult: '5', hscResult: '5', website: '' });
-      const raw = { sscResult: cleanLine(body.sscResult), hscResult: cleanLine(body.hscResult) };
-      for (const k of ['sscResult', 'hscResult']) {
-        delete v.errors[k];
-        if (!raw[k]) v.errors[k] = { key: 'err.required', params: {} };
-        else if (raw[k].length > 30) v.errors[k] = { key: 'err.maxLength', params: { max: 30 } };
-        v.values[k] = raw[k];
-      }
-      if (Object.keys(v.errors).length) return res.status(422).render('admin/edit-application', { app, values: v.values, errors: v.errors, noindex: true });
-      v.data.sscResult = parseGpa(raw.sscResult) || raw.sscResult;
-      v.data.hscResult = parseGpa(raw.hscResult) || raw.hscResult;
-      const r = await applications.adminUpdate(req.params.id, v.data);
-      if (r.duplicate) {
-        return res.status(422).render('admin/edit-application', {
-          app, values: v.values, errors: { tutorPhone: { key: 'admin.dupPhone', params: {} } }, noindex: true,
-        });
-      }
-      if (!r.ok) return next();
+      // The owner is always right: nothing is refused (the tuition ID of an application never changes here).
+      const data = adminApplicationData(req.body, app);
+      let r = await saveAnyway((d) => applications.adminUpdate(req.params.id, d), data, app);
+      if (r && r.duplicate) r = await applications.adminUpdate(req.params.id, { ...data, tutorPhone: app.tutorPhone }); // that number is on another form of this tuition: keep the old one
+      if (!r || !r.ok) return next();
       return res.redirect(303, `/admin/tuitions/${app.tuitionCode}?ok=app-edited`);
     },
   };

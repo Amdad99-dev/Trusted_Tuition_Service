@@ -51,7 +51,7 @@
   </form>
 </main>
 
-<script type="application/json" id="pick-data"><%- JSON.stringify(typeof pickLists === 'object' ? { inst: pickLists.institutionIndex(), area: pickLists.areaIndex(), dept: pickLists.departmentIndex() } : {}).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="pick-data"><%- JSON.stringify(typeof pickLists === 'object' ? { inst: pickLists.institutionIndex(), area: pickLists.areaIndex(), dept: pickLists.departmentIndex(), class: pickLists.classIndex() } : {}).replace(/</g, '\\u003c') %></script>
 <script src="/institution-search.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/footer') %>

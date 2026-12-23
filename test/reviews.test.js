@@ -332,13 +332,13 @@ test('OWNER EDIT: a wrong salary is fixed in the database, on the website, in th
     assert.equal(form.status, 200); assert.match(form.text, /value="Rahim Uddin"/); assert.match(form.text, /value="01712345678"/); assert.match(form.text, /value="5000"/);
     assert.equal((await s.req('/admin/tuitions/999/edit')).status, 404);
     const bad = await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: '5' }) });
-    assert.equal(bad.status, 422); assert.equal(s.fake.state.tuitions[0].salary, 5000, 'nothing saved on error');
+    assert.equal(bad.status, 303, 'the owner is never blocked'); assert.doesNotMatch(bad.text, /fix the highlighted/i); assert.equal(s.fake.state.tuitions[0].salary, 5000, 'a salary that cannot be used keeps its old value');
     const r = await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: '7000', subject: 'Physics', guardianName: 'Rahim U.', consent: '' }) });
     assert.match(r.location, /\/admin\/tuitions\/1001\?ok=edited/);
     const t = s.fake.state.tuitions[0];
     assert.equal(t.salary, 7000); assert.equal(t.subject, 'Physics'); assert.equal(t.guardianName, 'Rahim U.');
     assert.equal(t.code, before.code); assert.equal(t.status, before.status); assert.equal(t.createdAt, before.createdAt);
-    assert.equal(s.notifier.calls.updated.length, 1); const post = s.notifier.calls.updated[0].postText;
+    assert.equal(s.notifier.calls.updated.length, 2, 'every owner save sends the corrected post'); const post = s.notifier.calls.updated[1].postText;
     assert.match(post, /#1001/); assert.match(post, /Physics/); assert.match(post, /৭,০০০/); assert.ok(!post.includes('Rahim') && !post.includes(GUARDIAN_PHONE), 'no private data in the post');
     delete s.jar.tf_admin; await s.req('/lang/en');
     assert.match((await s.req('/tuitions/1001')).text, /৳7,000/); assert.match((await s.req('/')).text, /Physics/);
@@ -357,11 +357,11 @@ test('OWNER EDIT: a tutor form can be corrected too (phone duplicate and bad GPA
     const [a, b] = s.fake.state.apps;
     const form = await s.req(`/admin/applications/${a._id}/edit`); assert.equal(form.status, 200); assert.match(form.text, /value="Karim Hossain"/);
     assert.equal((await s.req('/admin/applications/nope/edit')).status, 404);
-    assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ hscResult: '' }) })).status, 422);
+    assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ hscResult: '' }) })).status, 303); assert.equal(a.hscResult, 'GPA 4.83'.replace('GPA ', ''), 'an empty result keeps the old one');
     assert.equal((await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ sscResult: 'A+', hscResult: 'GPA 4,83' }) })).status, 303);
     assert.equal(a.sscResult, 'A+', 'the owner may write any result'); assert.equal(a.hscResult, '4.83', 'a GPA is tidied up');
     const dup = await adminPost(s, `/admin/applications/${b._id}/edit`, { ...tutorForm({ tutorPhone: TUTOR_PHONE }) });
-    assert.equal(dup.status, 422); assert.match(dup.text, /already uses this number/);
+    assert.equal(dup.status, 303, 'no error for the owner'); assert.equal(b.tutorPhone, '01611111111', 'the number that is already on another form of this tuition is not copied');
     const ok = await adminPost(s, `/admin/applications/${a._id}/edit`, { ...tutorForm({ experience: '5 years', department: 'EEE' }) });
     assert.match(ok.location, /\/admin\/tuitions\/1001\?ok=app-edited/);
     assert.equal(a.experience, '5 years'); assert.equal(a.department, 'EEE'); assert.equal(a.tuitionCode, 1001); assert.equal(a.status, 'new');
@@ -553,7 +553,7 @@ test('CLASS BOX: class 11/12 exist, SSC/HSC show the next two exam years (rollin
   const s = await boot(); await s.req('/lang/en');
   try {
     const form = (await s.req('/request')).text;
-    assert.match(form, /name="classLevel"[^>]*list="class-options"/); assert.match(form, /<option value="Class 11">/); assert.match(form, /<option value="SSC 2027 examinee">/);
+    assert.match(form, /name="classLevel"[^>]*data-pick="class"/); assert.doesNotMatch(form, /<datalist/, 'no native list: the page list opens under the box'); const pd = JSON.parse(form.match(/id="pick-data">([\s\S]*?)<\/script>/)[1]); const names = pd.class.map((x) => x.en); assert.ok(names.includes('Class 11') && names.includes('Class 12') && names.includes('SSC 2027 examinee') && names.includes('HSC 2028 examinee'), 'the list is in the page, in order'); assert.ok(pd.class.every((x) => x.bn), 'every class has a Bangla name'); assert.ok(names.indexOf('Class 9') < names.indexOf('Class 10') && names.indexOf('Class 10') < names.indexOf('Class 11'), 'classes are in order');
     await s.post('/request', guardianForm({ classLevel: 'HSC 2028 examinee' }));
     await s.post('/request', guardianForm({ classLevel: 'Class 11 Science', subject: 'Physics' }));
     assert.deepEqual(s.fake.state.tuitions.map((t) => t.classLevel), ['hsc-2028', 'Class 11 Science']);
@@ -577,5 +577,48 @@ test('RATING FORMAT: 5.0/5.0 everywhere, and the suggestion box at the bottom of
     assert.match(page, /class="suggest-card"/); assert.match(page, /Have an idea to make our service better\?/); assert.match(page, /href="\/suggest"/);
     await s.req('/lang/bn');
     assert.match((await s.req('/reviews')).text, /৫\.০\/৫\.০/); assert.match((await s.req('/reviews')).text, /সার্ভিস আরও ভালো করার কোনো আইডিয়া আছে\?/);
+  } finally { await s.close(); }
+});
+
+test('OWNER EDIT never blocks: the edit page posts the field the server reads, anything usable is saved, the rest keeps its old value, no message', async () => {
+  const { adminTuitionData, adminApplicationData, saveAnyway } = require('../utils/adminEdit');
+  const s = await boot();
+  try {
+    await s.post('/request', guardianForm({ guardianName: 'Roshni', classLevel: 'HSC 2027 examinee' })); await adminLogin(s);
+    const page = (await s.req('/admin/tuitions/1001/edit')).text;
+    assert.match(page, /name="area"/, 'the area box has the name the saving code reads'); assert.doesNotMatch(page, /name="areaText"/); assert.doesNotMatch(page, /Pick a class \(SSC/, 'the class hint is gone');
+    // exactly what the page posts: change the name and the class
+    const fields = {}; for (const m of page.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)) fields[m[1]] = m[2];
+    for (const m of page.matchAll(/<select[^>]*name="([^"]+)"[\s\S]*?<option value="([^"]*)" selected/g)) fields[m[1]] = m[2];
+    delete fields._csrf;
+    const r = await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm(), ...fields, guardianName: 'Roshni Akter', classLevel: 'Class 11 Science', area: 'Laldighi' });
+    assert.equal(r.status, 303); assert.match(r.location, /ok=edited/);
+    const t = s.fake.state.tuitions[0];
+    assert.equal(t.guardianName, 'Roshni Akter'); assert.equal(t.classLevel, 'Class 11 Science'); assert.equal(t.area, 'Laldighi');
+    // odd values: usable ones are saved, unusable ones keep the old value
+    const odd = adminTuitionData({ guardianName: 'R', guardianPhone: '123', subject: '', salary: 'abc', daysPerWeek: '9', medium: 'nope', area: '', details: 'ok' }, t);
+    assert.deepEqual([odd.guardianName, odd.guardianPhone, odd.subject, odd.salary, odd.daysPerWeek, odd.medium, odd.area, odd.details], ['Roshni Akter', t.guardianPhone, t.subject, t.salary, t.daysPerWeek, t.medium, t.area, 'ok']);
+    assert.equal(adminTuitionData({ salary: '১২,৫০০', area: 'Some New Place' }, t).salary, 12500); assert.deepEqual([adminTuitionData({ area: 'Some New Place' }, t).area, adminTuitionData({ area: 'Some New Place' }, t).areaOther], ['Other', 'Some New Place']);
+    assert.equal(adminApplicationData({ tutorName: 'New Name', sscResult: 'A+', hscResult: 'GPA 4,50', tutorPhone: 'x' }, { tutorName: 'Old', tutorPhone: '01712345678', sscResult: '5.00', hscResult: '5.00' }).tutorPhone, '01712345678');
+    // the database refusing a field: that field goes back to its old value and the save is tried again
+    const calls = [];
+    const out = await saveAnyway(async (d) => { calls.push(d); if (d.salary === 999999999) { const e = new Error('x'); e.name = 'ValidationError'; e.errors = { salary: {} }; throw e; } return d; }, { salary: 999999999, subject: 'New' }, { salary: 5000, subject: 'Old' });
+    assert.deepEqual(out, { salary: 5000, subject: 'New' }); assert.equal(calls.length, 2);
+    await assert.rejects(saveAnyway(async () => { throw new Error('db down'); }, {}, {}), /db down/);
+  } finally { await s.close(); }
+});
+
+test('CLASS LIST on the page: a vertical list under the box (same as the other boxes), also on the owner edit page; the order and the rolling years are right', async () => {
+  const P = require('../utils/pickLists');
+  const names = P.classIndex().map((x) => x.en); const y = new Date().getFullYear();
+  assert.deepEqual(names.slice(0, 3), ['Play / Nursery / KG', 'Class 1', 'Class 2'].slice(0, 3).map((n, i) => names[i]));
+  assert.ok(names.indexOf('Class 12') > names.indexOf('Class 11') && names.indexOf('SSC') > names.indexOf('Class 12'));
+  assert.ok(names.includes(`SSC ${y + 1} examinee`) && names.includes(`HSC ${y + 2} examinee`) && !names.includes(`SSC ${y} examinee`));
+  const s = await boot();
+  try {
+    await s.post('/request', guardianForm()); await adminLogin(s);
+    const page = (await s.req('/admin/tuitions/1001/edit')).text;
+    assert.match(page, /name="classLevel"[^>]*data-pick="class"/); assert.match(page, /name="area"[^>]*data-pick="area"/);
+    assert.match(page, /id="pick-data"/); assert.match(page, /src="\/institution-search\.js/); assert.doesNotMatch(page, /<datalist/);
   } finally { await s.close(); }
 });

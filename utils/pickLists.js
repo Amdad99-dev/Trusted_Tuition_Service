@@ -110,4 +110,10 @@ function resolveDepartment(text) {
   return hit ? hit.value : t;
 }
 
-module.exports = { institutionIndex, departmentIndex, areaIndex, resolveArea, resolveDepartment, DEPARTMENTS, kindsOf };
+/** Classes for the "type OR pick" box: the fixed classes + SSC / HSC for the next two years (the years roll by themselves). */
+function classIndex() {
+  const { OPTIONS } = require('./options');
+  return OPTIONS.classLevels.map((x) => ({ en: x.en, bn: x.bn }));
+}
+
+module.exports = { institutionIndex, departmentIndex, areaIndex, classIndex, resolveArea, resolveDepartment, DEPARTMENTS, kindsOf };
