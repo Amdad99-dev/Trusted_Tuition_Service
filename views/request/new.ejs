@@ -35,7 +35,7 @@
     <%- include('../partials/pick-box', { pb: { name: 'area', label: t('req.area'), pick: 'area', value: values.areaText, error: errors.area, required: true, maxlength: 80, placeholder: lang === 'en' ? 'Area name: type or pick' : 'এলাকার নাম লিখুন বা বেছে নিন…' } }) %>
     <%- include('../partials/field', { f: { name: 'daysPerWeek', label: 'req.days', type: 'select', required: true, options: [1,2,3,4,5,6,7].map(function (d) { return { value: String(d), label: digits(d) }; }) } }) %>
     <%- include('../partials/field', { f: { name: 'preferredTime', label: 'req.time', maxlength: 60, placeholder: 'req.timePh' } }) %>
-    <%- include('../partials/field', { f: { name: 'salary', label: 'req.salary', type: 'text', required: true, maxlength: 9, inputmode: 'numeric', placeholder: null, digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'salary', label: 'req.salary', type: 'text', required: true, maxlength: 40, placeholder: null } }) %>
     <%- include('../partials/field', { f: { name: 'address', label: 'req.address', maxlength: 150, placeholder: 'req.addressPh', autocomplete: 'street-address', wide: true } }) %>
     <%- include('../partials/field', { f: { name: 'details', label: 'req.details', type: 'textarea', rows: 4, maxlength: 1000, placeholder: 'req.detailsPh', wide: true } }) %>
 

@@ -50,7 +50,7 @@ function buildPost(t, o = {}) {
     `📍 লোকেশন: ${place(t, 'bn')}, কক্সবাজার`,
     `🗓️ সপ্তাহে: ${bnNum(t.daysPerWeek)} দিন`,
     `⏰ সময়: ${one(t.preferredTime) || 'আলোচনা সাপেক্ষে'}`,
-    `💸 সম্মানী: ${bnNum(t.salary)} টাকা (মাসিক)`,
+    t.salaryText ? `💸 সম্মানী: ${t.salaryText}${/[\d০-৯]/.test(t.salaryText) ? ' (মাসিক)' : ''}` : `💸 সম্মানী: ${bnNum(t.salary)} টাকা (মাসিক)`,
     `🤝 মিডিয়া ফি: ${fee}`,
     bar,
     `✅ পড়াতে আগ্রহী ${WHO_APPLY[t.tutorGender] || WHO_APPLY.any} আবেদন করবেন যেভাবে:`,
@@ -85,7 +85,7 @@ function posterFields(t) {
     dept: one(t.tutorDepartment),
     tutor: TUTOR_EN[t.tutorGender] || TUTOR_EN.any,
     days: String(t.daysPerWeek),
-    salary: String(t.salary),
+    salary: t.salaryText ? String(t.salaryText) : String(t.salary),
     time: one(t.preferredTime) || 'Discuss',
     location: `${place(t, 'en')}, Cox’s Bazar`,
   };
@@ -94,4 +94,20 @@ function posterFields(t) {
 /** The site's own address: SITE_URL if it is set, otherwise the address this request came to (so the links always work). */
 const siteBase = (configured, req) => trimUrl(configured) || (req && req.get && req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
 
-module.exports = { buildPost, posterFields, siteBase };
+/**
+ * A very short caption to paste in a WhatsApp group together with the poster picture:
+ * the code, the apply link, "share with friends", the website (updates) and the page to follow.
+ */
+function buildWhatsappPost(t, o = {}) {
+  const site = trimUrl(o.siteUrl);
+  const friends = WHO_FRIENDS[t.tutorGender] || WHO_FRIENDS.any;
+  return [
+    `📢 টিউশন কোড #${t.code}`,
+    site ? `✅ আবেদন করুন: ${site}/apply?code=${t.code}` : '',
+    `👥 পরিচিত ${friends} সাথে শেয়ার করুন 🙏`,
+    site ? `🌐 নতুন টিউশনের আপডেট: ${site}` : '',
+    o.facebookUrl ? `📘 ফেসবুক পেজ Follow করুন: ${o.facebookUrl}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+module.exports = { buildPost, buildWhatsappPost, posterFields, siteBase };

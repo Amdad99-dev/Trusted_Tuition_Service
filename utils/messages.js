@@ -35,7 +35,7 @@ function tuitionDetailLines(t, { withAddress = true } = {}) {
     `Tutor wanted: ${optionLabel('tutorGenders', t.tutorGender, 'en')}`,
     `Days per week: ${t.daysPerWeek}`,
     t.preferredTime ? `Preferred time: ${t.preferredTime}` : '',
-    `Salary: ${t.salary} Tk / month`,
+    t.salaryText ? `Salary: ${t.salaryText}` : `Salary: ${t.salary} Tk / month`,
     t.institution ? `School / College: ${t.institution}` : '',
     t.details ? `Details: ${t.details}` : '',
   ].filter(Boolean);

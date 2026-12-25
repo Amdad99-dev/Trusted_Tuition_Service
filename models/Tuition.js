@@ -35,7 +35,8 @@ const tuitionSchema = new mongoose.Schema(
     areaOther: { type: String, trim: true, maxlength: 80, default: '' }, // the place typed when area = "Other"
     daysPerWeek: { type: Number, required: true, min: 1, max: 7 },
     preferredTime: { type: String, trim: true, maxlength: 60, default: '' },
-    salary: { type: Number, required: true, min: O.LIMITS.salaryMin, max: O.LIMITS.salaryMax },
+    salary: { type: Number, min: O.LIMITS.salaryMin, max: O.LIMITS.salaryMax }, // the amount when the guardian wrote one (empty for "negotiable")
+    salaryText: { type: String, trim: true, maxlength: 40, default: '' }, // what was written when it is not a plain amount: "5000+", "আলোচনা সাপেক্ষে"
     details: { type: String, trim: true, maxlength: 1000, default: '' },
 
     // pending = waiting for owner review, open = visible to tutors,
@@ -64,7 +65,7 @@ tuitionSchema.index({ guardianPhoneHash: 1, createdAt: -1 });
 
 /** The ONLY fields public pages may read (an allow-list, not a block-list). */
 tuitionSchema.statics.PUBLIC_FIELDS =
-  'code guardianName subject tutorDepartment classLevel medium institution studentGender tutorGender area areaOther daysPerWeek preferredTime salary details status createdAt';
+  'code guardianName subject tutorDepartment classLevel medium institution studentGender tutorGender area areaOther daysPerWeek preferredTime salary salaryText details status createdAt';
 tuitionSchema.statics.PRIVATE_FIELDS = '+guardianPhoneEnc +guardianPhoneHash +addressEnc';
 
 // Separate collection name: old test data in the previous "tuitions" collection can never clash.

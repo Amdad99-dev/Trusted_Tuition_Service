@@ -7,7 +7,7 @@ const { whatsappLink, telLink, formatBdMobile } = require('../utils/phone');
 const { guardianMenu, tutorMenu } = require('../utils/messages');
 const { tutorSelectedChatText, websiteRating } = require('../utils/ratingMessages');
 const { institutionIndex } = require('../utils/pickLists');
-const { buildPost, posterFields, siteBase } = require('../utils/facebookPost');
+const { buildPost, buildWhatsappPost, posterFields, siteBase } = require('../utils/facebookPost');
 const { buildLocals } = require('../i18n');
 const { silentNotifier } = require('../services/notifier');
 
@@ -191,6 +191,7 @@ function createAdminController({ config, tuitions, applications, notifier = sile
         prefill = {
           code: tuition.code,
           fields: posterFields(tuition),
+          waPost: buildWhatsappPost(tuition, { siteUrl: siteBase(site.url, req), facebookUrl: site.facebookUrl }), // short caption for a WhatsApp group
           post: buildPost(tuition, { rating: await websiteRating(reviews, facebookRating), siteUrl: siteBase(site.url, req), whatsappGroupUrl: site.whatsappGroupUrl, facebookUrl: site.facebookUrl, hotline: site.contactPhone, mediaFeePercent: site.mediaFeePercent }),
         };
       }

@@ -3,7 +3,7 @@
  * In-memory stand-in for services/. Same function names and result shapes as the real ones,
  * so the whole website (routes, forms, security, pages) can be tested without MongoDB.
  */
-const PUBLIC = ['code', 'guardianName', 'subject', 'classLevel', 'medium', 'institution', 'studentGender', 'tutorGender', 'area', 'areaOther', 'daysPerWeek', 'preferredTime', 'salary', 'details', 'status', 'createdAt'];
+const PUBLIC = ['code', 'guardianName', 'subject', 'classLevel', 'medium', 'institution', 'studentGender', 'tutorGender', 'area', 'areaOther', 'daysPerWeek', 'preferredTime', 'salary', 'salaryText', 'details', 'status', 'createdAt'];
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
 
 function createFakeServices() {
@@ -27,7 +27,7 @@ function createFakeServices() {
       if (classLevel) items = items.filter((t) => t.classLevel === classLevel);
       if (medium) items = items.filter((t) => t.medium === medium);
       if (area) items = items.filter((t) => t.area === area);
-      items.sort(sort === 'salary' ? (a, b) => b.salary - a.salary : byNewest);
+      items.sort(sort === 'salary' ? (a, b) => (b.salary || 0) - (a.salary || 0) : byNewest);
       const perPage = 9; const pages = Math.max(1, Math.ceil(items.length / perPage));
       const cur = Math.min(Math.max(1, page || 1), pages);
       return { items: items.slice((cur - 1) * perPage, cur * perPage).map((t) => pick(t, PUBLIC.concat('_id'))), total: items.length, page: cur, pages, perPage };

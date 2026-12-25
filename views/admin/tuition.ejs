@@ -53,7 +53,7 @@
       <div><dt>Days / week</dt><dd><%= tuition.daysPerWeek %></dd></div>
       <div><dt>Preferred time</dt><dd><%= tuition.preferredTime || '—' %></dd></div>
       <div><dt>Area</dt><dd><%= place(tuition) %></dd></div>
-      <div><dt>Salary</dt><dd><%= money(tuition.salary) %> / month</dd></div>
+      <div><dt>Salary</dt><dd><% const pay = salaryOf(tuition); %><%= pay.text %><%= pay.perMonth ? ' / month' : '' %></dd></div>
       <div><dt>Posted</dt><dd><%= formatDate(tuition.createdAt, true) %></dd></div>
     </dl>
     <% if (tuition.details) { %><h2 class="h3">Details</h2><p class="prewrap"><%= tuition.details %></p><% } %>
@@ -118,7 +118,7 @@
         `🆔 টিউশন আইডি: ${tuition.code}`,
         `📚 বিষয়: ${tuition.subject}`,
         tuition.tutorDepartment ? `🎓 পছন্দের ডিপার্টমেন্ট: ${tuition.tutorDepartment}` : '',
-        `💰 বেতন: ${tuition.salary} TK`,
+        `💰 বেতন: ${tuition.salaryText || (tuition.salary + ' TK')}`,
         `📍 লোকেশন: ${place(tuition)}`,
         ``,
         `👤 অভিভাবকের নাম: ${tuition.guardianName}`,

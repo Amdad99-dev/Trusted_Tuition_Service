@@ -38,6 +38,12 @@
       <div class="pm-btns"><button class="btn btn-primary pm-go" id="copy" type="button">Copy text</button><a class="btn btn-ghost" href="<%= site.facebookUrl %>" target="_blank" rel="noopener">Open Facebook page</a></div>
       <p class="pm-note">You can edit the text above before copying. Facebook posts: paste the text, then add the downloaded picture.</p>
     </section>
+    <section class="pm-panel pm-full">
+      <h2>WhatsApp group caption (short)</h2>
+      <textarea class="input pm-post" id="wa-post" rows="6" spellcheck="false"><%= prefill.waPost %></textarea>
+      <div class="pm-btns"><button class="btn btn-primary pm-go" type="button" data-copy="wa-post">📋 Copy WhatsApp text</button></div>
+      <p class="pm-note">Send the downloaded picture to the group and paste this text as its caption.</p>
+    </section>
     <% } %>
   </div>
 </main>

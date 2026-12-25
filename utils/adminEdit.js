@@ -9,6 +9,7 @@ const { normalizeBdMobile } = require('./phone');
 const O = require('./options');
 const { resolveArea, resolveDepartment } = require('./pickLists');
 const { parseWholeNumber, parseGpa } = require('./validation');
+const { parseSalary } = require('./salary');
 
 const has = (b, k) => Object.prototype.hasOwnProperty.call(b, k);
 
@@ -24,7 +25,7 @@ function adminTuitionData(body, cur) {
   const typed = cleanLine(b.area) === 'Other' ? cleanLine(b.areaOther) : cleanLine(b.area); // the area box
   const place = typed ? resolveArea(typed) : null;
   const days = parseWholeNumber(b.daysPerWeek);
-  const salary = parseWholeNumber(b.salary);
+  const pay = parseSalary(b.salary);
   return {
     guardianName: required(b.guardianName, cur.guardianName, 2, 80),
     guardianPhone: phoneOf(b.guardianPhone, cur.guardianPhone),
@@ -40,7 +41,8 @@ function adminTuitionData(body, cur) {
     address: optional(b.address, 150),
     daysPerWeek: days >= 1 && days <= 7 ? days : cur.daysPerWeek,
     preferredTime: optional(b.preferredTime, 60),
-    salary: salary >= O.LIMITS.salaryMin && salary <= O.LIMITS.salaryMax ? salary : cur.salary,
+    salary: pay.empty ? cur.salary : pay.salary,
+    salaryText: pay.empty ? cur.salaryText || '' : pay.salaryText,
     details: cleanMultiline(b.details).slice(0, 1000),
   };
 }

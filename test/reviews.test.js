@@ -332,7 +332,7 @@ test('OWNER EDIT: a wrong salary is fixed in the database, on the website, in th
     assert.equal(form.status, 200); assert.match(form.text, /value="Rahim Uddin"/); assert.match(form.text, /value="01712345678"/); assert.match(form.text, /value="5000"/);
     assert.equal((await s.req('/admin/tuitions/999/edit')).status, 404);
     const bad = await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: '5' }) });
-    assert.equal(bad.status, 303, 'the owner is never blocked'); assert.doesNotMatch(bad.text, /fix the highlighted/i); assert.equal(s.fake.state.tuitions[0].salary, 5000, 'a salary that cannot be used keeps its old value');
+    assert.equal(bad.status, 303, 'the owner is never blocked'); assert.doesNotMatch(bad.text, /fix the highlighted/i); assert.equal(s.fake.state.tuitions[0].salaryText, '5', 'any text is kept as written');
     const r = await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: '7000', subject: 'Physics', guardianName: 'Rahim U.', consent: '' }) });
     assert.match(r.location, /\/admin\/tuitions\/1001\?ok=edited/);
     const t = s.fake.state.tuitions[0];
@@ -596,7 +596,7 @@ test('OWNER EDIT never blocks: the edit page posts the field the server reads, a
     const t = s.fake.state.tuitions[0];
     assert.equal(t.guardianName, 'Roshni Akter'); assert.equal(t.classLevel, 'Class 11 Science'); assert.equal(t.area, 'Laldighi');
     // odd values: usable ones are saved, unusable ones keep the old value
-    const odd = adminTuitionData({ guardianName: 'R', guardianPhone: '123', subject: '', salary: 'abc', daysPerWeek: '9', medium: 'nope', area: '', details: 'ok' }, t);
+    const odd = adminTuitionData({ guardianName: 'R', guardianPhone: '123', subject: '', salary: '', daysPerWeek: '9', medium: 'nope', area: '', details: 'ok' }, t);
     assert.deepEqual([odd.guardianName, odd.guardianPhone, odd.subject, odd.salary, odd.daysPerWeek, odd.medium, odd.area, odd.details], ['Roshni Akter', t.guardianPhone, t.subject, t.salary, t.daysPerWeek, t.medium, t.area, 'ok']);
     assert.equal(adminTuitionData({ salary: '১২,৫০০', area: 'Some New Place' }, t).salary, 12500); assert.deepEqual([adminTuitionData({ area: 'Some New Place' }, t).area, adminTuitionData({ area: 'Some New Place' }, t).areaOther], ['Other', 'Some New Place']);
     assert.equal(adminApplicationData({ tutorName: 'New Name', sscResult: 'A+', hscResult: 'GPA 4,50', tutorPhone: 'x' }, { tutorName: 'Old', tutorPhone: '01712345678', sscResult: '5.00', hscResult: '5.00' }).tutorPhone, '01712345678');
@@ -620,5 +620,56 @@ test('CLASS LIST on the page: a vertical list under the box (same as the other b
     const page = (await s.req('/admin/tuitions/1001/edit')).text;
     assert.match(page, /name="classLevel"[^>]*data-pick="class"/); assert.match(page, /name="area"[^>]*data-pick="area"/);
     assert.match(page, /id="pick-data"/); assert.match(page, /src="\/institution-search\.js/); assert.doesNotMatch(page, /<datalist/);
+  } finally { await s.close(); }
+});
+
+test('SALARY: any text is accepted (amount, 5000+, range, "আলোচনা সাপেক্ষে"); plain amounts work as before; shown, posted and sorted correctly', async () => {
+  const { parseSalary, salaryDisplay } = require('../utils/salary');
+  assert.deepEqual(parseSalary('5000'), { salary: 5000, salaryText: '' }); assert.deepEqual(parseSalary('৫,০০০ টাকা'), { salary: 5000, salaryText: '' }); assert.deepEqual(parseSalary('tk 6000'), { salary: 6000, salaryText: '' });
+  assert.deepEqual(parseSalary('5000+'), { salary: 5000, salaryText: '5000+' }); assert.deepEqual(parseSalary('4000-5000'), { salary: 4000, salaryText: '4000-5000' });
+  assert.deepEqual(parseSalary('আলোচনা সাপেক্ষে'), { salary: null, salaryText: 'আলোচনা সাপেক্ষে' }); assert.deepEqual(parseSalary('50'), { salary: null, salaryText: '50' });
+  assert.equal(parseSalary('  ').empty, true); assert.equal(parseSalary('x'.repeat(100)).salaryText.length, 40);
+  assert.deepEqual(salaryDisplay({ salary: 5000 }, (v) => `৳${v}`), { text: '৳5000', perMonth: true }); assert.deepEqual(salaryDisplay({ salaryText: 'Negotiable' }, () => ''), { text: 'Negotiable', perMonth: false });
+  assert.equal(salaryDisplay({ salaryText: '5000+' }, () => '').perMonth, true);
+  assert.ok(validateGuardianRequestOk({ salary: 'আলোচনা সাপেক্ষে' }) && !validateGuardianRequestOk({ salary: '' }));
+  function validateGuardianRequestOk(o) { return require('../utils/validation').validateGuardianRequest({ guardianName: 'Rahim', guardianPhone: '01712345678', subject: 'Math', classLevel: 'class-9', medium: 'bangla', studentGender: 'male', tutorGender: 'any', area: 'Kolatoli', daysPerWeek: '3', consent: 'on', ...o }).ok; }
+
+  const s = await boot(); await s.req('/lang/en');
+  try {
+    const form = (await s.req('/request')).text;
+    assert.match(form, /name="salary"[^>]*maxlength="40"/); assert.doesNotMatch(form, /name="salary"[^>]*inputmode="numeric"/); assert.doesNotMatch(form, /id="f-salary-hint"/, 'nothing written under the box');
+    await s.post('/request', guardianForm({ salary: 'আলোচনা সাপেক্ষে' })); await s.post('/request', guardianForm({ salary: '5000+', subject: 'English' })); await s.post('/request', guardianForm({ salary: '৪,০০০', subject: 'Physics' }));
+    const [neg, plus, plain] = s.fake.state.tuitions;
+    assert.deepEqual([neg.salary, neg.salaryText, plus.salary, plus.salaryText, plain.salary, plain.salaryText], [null, 'আলোচনা সাপেক্ষে', 5000, '5000+', 4000, '']);
+    const list = (await s.req('/tuitions')).text;
+    assert.match(list, /আলোচনা সাপেক্ষে/); assert.match(list, /5000\+/); assert.match(list, /৳4,000/); assert.doesNotMatch(list, /৳NaN|৳null|৳undefined/);
+    assert.doesNotMatch((await s.req('/tuitions/1001')).text, /per month/, 'no "per month" after a word-only salary'); assert.match((await s.req('/tuitions/1002')).text, /5000\+[\s\S]{0,40}per month/);
+    assert.match(s.notifier.calls.guardian[0].postText, /💸 সম্মানী: আলোচনা সাপেক্ষে\n/); assert.match(s.notifier.calls.guardian[1].postText, /💸 সম্মানী: 5000\+ \(মাসিক\)/); assert.match(s.notifier.calls.guardian[2].postText, /৪,০০০ টাকা \(মাসিক\)/);
+    await adminLogin(s);
+    const page = (await s.req('/admin/tuitions/1001')).text; assert.match(page, /আলোচনা সাপেক্ষে/); assert.doesNotMatch(page, /NaN|undefined/);
+    assert.match((await s.req('/admin/tuitions/1001/edit')).text, /name="salary"[^>]*value="আলোচনা সাপেক্ষে"/);
+    await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: '6000' }) });
+    assert.deepEqual([neg.salary, neg.salaryText], [6000, '']); await adminPost(s, '/admin/tuitions/1001/edit', { ...guardianForm({ salary: 'Negotiable' }) }); assert.deepEqual([neg.salary, neg.salaryText], [null, 'Negotiable']);
+    assert.match((await s.req('/admin/poster?code=1001')).text, /Negotiable/); assert.doesNotMatch((await s.req('/admin')).text, /NaN|undefined/);
+    // a negotiable tuition can still be filled: the ledger row just has no amount
+    await adminPost(s, '/admin/tuitions/1001/status', { status: 'filled' }); assert.equal(s.fake.state.ledger[0].salary, null);
+    assert.match((await s.req('/admin/ledger')).text, /<tr id="row-/);
+  } finally { await s.close(); }
+});
+
+test('WHATSAPP GROUP CAPTION: very short, with the apply link, "share with friends", the website and the page to follow; on the poster page', async () => {
+  const { buildWhatsappPost } = require('../utils/facebookPost');
+  const o = { siteUrl: 'https://x.example/', facebookUrl: 'https://www.facebook.com/profile.php?id=61593080285593' };
+  assert.equal(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o), ['📢 টিউশন কোড #106', '✅ আবেদন করুন: https://x.example/apply?code=106', '👥 পরিচিত শিক্ষক/ শিক্ষিকা বন্ধুদের সাথে শেয়ার করুন 🙏', '🌐 নতুন টিউশনের আপডেট: https://x.example', '📘 ফেসবুক পেজ Follow করুন: https://www.facebook.com/profile.php?id=61593080285593'].join('\n'));
+  assert.match(buildWhatsappPost({ code: 7, tutorGender: 'male' }, o), /পরিচিত শিক্ষক বন্ধুদের সাথে/); assert.match(buildWhatsappPost({ code: 7, tutorGender: 'female' }, o), /পরিচিত শিক্ষিকা বন্ধুদের সাথে/);
+  assert.equal(buildWhatsappPost({ code: 7 }, {}).split('\n').length, 2, 'without links only the code and the share line remain');
+  assert.ok(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o).split('\n').length <= 5);
+  const s = await boot();
+  try {
+    await s.post('/request', guardianForm()); await adminLogin(s);
+    const page = (await s.req('/admin/poster?code=1001')).text;
+    assert.match(page, /WhatsApp group caption \(short\)/); assert.match(page, /id="wa-post"/); assert.match(page, /data-copy="wa-post"/);
+    assert.match(page, /📢 টিউশন কোড #1001/); assert.match(page, /\/apply\?code=1001/); assert.doesNotMatch(page.match(/id="wa-post"[^>]*>([\s\S]*?)<\/textarea>/)[1], /Rahim|01712345678/, 'no private data');
+    assert.doesNotMatch((await s.req('/admin/poster')).text, /id="wa-post"/, 'only when the poster is made from a tuition');
   } finally { await s.close(); }
 });

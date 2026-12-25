@@ -33,7 +33,7 @@
         <% items.forEach(function (t) { const s = stats[String(t._id)] || { total: 0, fresh: 0 }; const tutors = tutorsByTuition[String(t._id)] || []; %>
         <tr>
           <td data-label="ID"><a href="/admin/tuitions/<%= t.code %>"><strong><%= t.code %></strong></a></td>
-          <td data-label="Tuition"><strong><%= t.subject %></strong><br><span class="muted small"><%= opt('classLevels', t.classLevel) %> · <%= place(t) %> · <%= money(t.salary) %></span></td>
+          <td data-label="Tuition"><strong><%= t.subject %></strong><br><span class="muted small"><%= opt('classLevels', t.classLevel) %> · <%= place(t) %> · <%= salaryOf(t).text %></span></td>
           <td data-label="Guardian"><%= t.guardianName %><br><%- include('_contact', { phone: t.guardianPhone, wa: waGuardianMenu(t, tutors, { total: s.total }) }) %></td>
           <td data-label="Status"><span class="status status-<%= t.status %>"><%= t.status %></span></td>
           <td data-label="Tutors"><%= s.total %><% if (s.fresh) { %> <span class="pill-new"><%= s.fresh %> new</span><% } %></td>

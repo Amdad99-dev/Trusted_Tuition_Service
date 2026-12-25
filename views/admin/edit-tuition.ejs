@@ -21,7 +21,7 @@
     <%- include('../partials/pick-box', { pb: { name: 'area', label: 'Area (pick a known place or type any place)', pick: 'area', value: values.area, required: true, maxlength: 80 } }) %>
     <%- include('../partials/field', { f: { name: 'daysPerWeek', label: 'Days per week', type: 'select', required: true, options: [1,2,3,4,5,6,7].map(function (d) { return { value: String(d), label: String(d) }; }) } }) %>
     <%- include('../partials/field', { f: { name: 'preferredTime', label: 'Preferred time', maxlength: 60 } }) %>
-    <%- include('../partials/field', { f: { name: 'salary', label: 'Salary per month (৳)', required: true, maxlength: 9, inputmode: 'numeric', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'salary', label: 'Monthly salary', required: true, maxlength: 40 } }) %>
     <%- include('../partials/field', { f: { name: 'address', label: 'Private address (only you see it)', maxlength: 150, wide: true } }) %>
     <%- include('../partials/field', { f: { name: 'details', label: 'Details', type: 'textarea', rows: 4, maxlength: 1000, wide: true } }) %>
     <div class="field field-wide actions">

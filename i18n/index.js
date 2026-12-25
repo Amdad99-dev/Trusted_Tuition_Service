@@ -5,6 +5,7 @@ const { toBanglaDigits } = require('../utils/phone');
 const { OPTIONS, AREA_GROUPS, optionLabel } = require('../utils/options');
 const { institutionNames } = require('../utils/institutions');
 const { starString, ratingNumber, barClass, combineRatings } = require('../utils/stars');
+const { salaryDisplay } = require('../utils/salary');
 
 const dictionaries = { en, bn };
 const SUPPORTED = Object.keys(dictionaries);
@@ -61,6 +62,7 @@ function buildLocals(lang, config) {
     n: (v) => formatNumber(v, l),
     digits: (s) => (l === 'bn' ? toBanglaDigits(s) : String(s)),
     money: (v) => `৳${formatNumber(v, l)}`,
+    salaryOf: (t) => salaryDisplay(t, (v) => `৳${formatNumber(v, l)}`), // { text, perMonth }: a number or whatever the guardian wrote
     timeAgo: (d) => timeAgo(d, l),
     formatDate: (d, withTime) => formatDate(d, l, withTime),
     opt: (group, value) => optionLabel(group, value, l),

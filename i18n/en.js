@@ -119,7 +119,7 @@ module.exports = {
   'req.days': 'Days per week',
   'req.time': 'Preferred time (optional)',
   'req.timePh': 'e.g., Evening 5–7 PM',
-  'req.salary': 'Monthly salary (BDT)',
+  'req.salary': 'Monthly salary',
   'req.salaryHint': 'How many taka you can pay per month.',
   'req.details': 'Other requirements (optional)',
   'req.detailsPh': 'e.g., Exam preparation, weak in Math…',

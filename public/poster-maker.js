@@ -33,6 +33,8 @@
     try { localStorage.setItem('ttsPoster', JSON.stringify(o)); } catch (e) { /* private mode: fine */ }
   }
   function data() { var d = {}; ids.forEach(function (k) { d[k] = el(k).value.replace(/\s+/g, ' ').trim(); }); return d; }
+  // a plain amount -> "4,000 BDT / Month"; text with an amount ("5000+") -> "5000+ BDT / Month"; other text (negotiable) stays as written
+  function salaryLine(v) { var s = String(v == null ? '' : v).trim(); if (!/[0-9]/.test(s)) return s; return (/^[0-9,.\s]+$/.test(s) ? money(s) : s) + ' BDT / Month'; }
   function money(v) { var n = Number(String(v).replace(/[^0-9.]/g, '')); return n ? n.toLocaleString('en-US') : v; }
 
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -76,7 +78,7 @@
     var rows = [['Class', d.cls], ['Subject', d.subject], ['Student', d.student && d.sgender ? d.student + ' (' + d.sgender + ')' : (d.sgender || d.student)]];
     if (d.school) rows.splice(2, 0, ['School', d.school]);      // shown only when filled in
     if (d.dept) rows.push(['Tutor Dept.', d.dept]);          // shown only when filled in
-    rows.push(['Days', d.days + ' Days / Week'], ['Salary', money(d.salary) + ' BDT / Month'], ['Location', d.location], ['Time', d.time]);
+    rows.push(['Days', d.days + ' Days / Week'], ['Salary', salaryLine(d.salary)], ['Location', d.location], ['Time', d.time]);
     var rowStep = rows.length > 8 ? 50 : (rows.length > 7 ? 55 : 62), size = rows.length > 8 ? 34 : 38;
     for (i = 0; i < rows.length; i++) {
       var y = (rows.length > 8 ? 590 : 596) + i * rowStep;

@@ -19,7 +19,7 @@ const tuitionValues = (t) => ({
   tutorDepartment: t.tutorDepartment || '', classLevel: t.classLevel || '', medium: t.medium || '',
   institution: t.institution || '', studentGender: t.studentGender || '', tutorGender: t.tutorGender || 'any',
   area: placeText(t), address: t.address || '', daysPerWeek: String(t.daysPerWeek || ''),
-  preferredTime: t.preferredTime || '', salary: String(t.salary || ''), details: t.details || '',
+  preferredTime: t.preferredTime || '', salary: t.salaryText || String(t.salary || ''), details: t.details || '',
 });
 const appValues = (a) => ({
   tutorName: a.tutorName || '', tutorPhone: a.tutorPhone || '', university: a.university || '', department: a.department || '',

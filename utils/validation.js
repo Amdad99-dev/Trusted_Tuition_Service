@@ -2,6 +2,7 @@
 const { cleanLine, cleanMultiline } = require('./text');
 const { normalizeBdMobile, toAsciiDigits } = require('./phone');
 const O = require('./options');
+const { parseSalary } = require('./salary');
 const { resolveArea, resolveDepartment } = require('./pickLists');
 
 const err = (key, params = {}) => ({ key, params });
@@ -86,11 +87,8 @@ function validateGuardianRequest(body) {
 
   text(errors, 'preferredTime', values.preferredTime, { max: 60 });
 
-  const salary = parseWholeNumber(values.salary);
-  if (!values.salary) errors.salary = err('err.required');
-  else if (!(salary >= O.LIMITS.salaryMin && salary <= O.LIMITS.salaryMax)) {
-    errors.salary = err('err.salary', { min: O.LIMITS.salaryMin, max: O.LIMITS.salaryMax });
-  }
+  const pay = parseSalary(values.salary); // any text is fine: 5000, 5000+, "আলোচনা সাপেক্ষে"
+  if (pay.empty) errors.salary = err('err.required');
 
   text(errors, 'details', values.details, { max: 1000 });
   if (!values.consent) errors.consent = err('err.consent');
@@ -117,7 +115,8 @@ function validateGuardianRequest(body) {
           address: values.address,
           daysPerWeek: days,
           preferredTime: values.preferredTime,
-          salary,
+          salary: pay.salary === undefined ? null : pay.salary,
+          salaryText: pay.salaryText || '',
           details: values.details,
         }
       : null,
