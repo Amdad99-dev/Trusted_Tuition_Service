@@ -8,7 +8,7 @@
       <span class="muted small"><%= t('card.posted', { time: timeAgo(tuition.createdAt) }) %></span>
     </div>
     <h1><%= tuition.subject %></h1>
-    <p class="detail-salary"><% const pay = salaryOf(tuition); %><%= pay.text %><% if (pay.perMonth) { %> <small><%= t('card.perMonth') %></small><% } %></p>
+    <% const pay = salaryOf(tuition); %><p class="detail-salary<%= pay.perMonth ? '' : ' salary-note' %>"><%= pay.text %><% if (pay.perMonth) { %> <small><%= t('card.perMonth') %></small><% } %></p>
 
     <% if (tuition.status === 'filled') { %><div class="alert alert-warn"><%= t('detail.filledBanner') %> <a href="/tuitions"><%= t('detail.seeOthers') %></a></div><% } %>
 

@@ -660,10 +660,13 @@ test('SALARY: any text is accepted (amount, 5000+, range, "আলোচনা �
 test('WHATSAPP GROUP CAPTION: very short, with the apply link, "share with friends", the website and the page to follow; on the poster page', async () => {
   const { buildWhatsappPost } = require('../utils/facebookPost');
   const o = { siteUrl: 'https://x.example/', facebookUrl: 'https://www.facebook.com/profile.php?id=61593080285593' };
-  assert.equal(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o), ['📢 টিউশন কোড #106', '✅ আবেদন করুন: https://x.example/apply?code=106', '👥 পরিচিত শিক্ষক/ শিক্ষিকা বন্ধুদের সাথে শেয়ার করুন 🙏', '🌐 নতুন টিউশনের আপডেট: https://x.example', '📘 ফেসবুক পেজ Follow করুন: https://www.facebook.com/profile.php?id=61593080285593'].join('\n'));
+  assert.equal(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o), ['📢 টিউশন কোড #106', '📌 ছেলে ও মেয়ে, উভয় শিক্ষক/ শিক্ষিকাই এই লিংকে আবেদন করতে পারবেন।', '✅ আবেদন করুন: https://x.example/apply?code=106', '👥 পরিচিত শিক্ষক/ শিক্ষিকা বন্ধুদের সাথে শেয়ার করুন 🙏', '🌐 নতুন টিউশনের আপডেট: https://x.example', '📘 ফেসবুক পেজ Follow করুন: https://www.facebook.com/profile.php?id=61593080285593'].join('\n'));
   assert.match(buildWhatsappPost({ code: 7, tutorGender: 'male' }, o), /পরিচিত শিক্ষক বন্ধুদের সাথে/); assert.match(buildWhatsappPost({ code: 7, tutorGender: 'female' }, o), /পরিচিত শিক্ষিকা বন্ধুদের সাথে/);
-  assert.equal(buildWhatsappPost({ code: 7 }, {}).split('\n').length, 2, 'without links only the code and the share line remain');
-  assert.ok(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o).split('\n').length <= 5);
+  assert.equal(buildWhatsappPost({ code: 7 }, {}).split('\n').length, 3, 'without links: the code, who may apply and the share line remain');
+  assert.ok(buildWhatsappPost({ code: 106, tutorGender: 'any' }, o).split('\n').length <= 6);
+  const male = buildWhatsappPost({ code: 106, tutorGender: 'male' }, o); const female = buildWhatsappPost({ code: 107, tutorGender: 'female' }, o);
+  assert.ok(male.includes('📌 শুধুমাত্র আগ্রহী ছেলে শিক্ষকগণ এই লিংকে আবেদন করুন।\n✅ আবেদন করুন: https://x.example/apply?code=106'), 'boys only, then the link');
+  assert.ok(female.includes('📌 শুধুমাত্র আগ্রহী মেয়ে শিক্ষিকাগণ এই লিংকে আবেদন করুন।\n✅ আবেদন করুন: https://x.example/apply?code=107'), 'girls only, then the link');
   const s = await boot();
   try {
     await s.post('/request', guardianForm()); await adminLogin(s);
@@ -671,5 +674,40 @@ test('WHATSAPP GROUP CAPTION: very short, with the apply link, "share with frien
     assert.match(page, /WhatsApp group caption \(short\)/); assert.match(page, /id="wa-post"/); assert.match(page, /data-copy="wa-post"/);
     assert.match(page, /📢 টিউশন কোড #1001/); assert.match(page, /\/apply\?code=1001/); assert.doesNotMatch(page.match(/id="wa-post"[^>]*>([\s\S]*?)<\/textarea>/)[1], /Rahim|01712345678/, 'no private data');
     assert.doesNotMatch((await s.req('/admin/poster')).text, /id="wa-post"/, 'only when the poster is made from a tuition');
+  } finally { await s.close(); }
+});
+
+test('FACEBOOK POST apply steps: the tuition number is filled in, teachers / women teachers / both by the tutor wanted', () => {
+  const o = { siteUrl: 'https://x.example', hotline: '01575866309', mediaFeePercent: 50 };
+  const base = { classLevel: 'class-9', medium: 'bangla', subject: 'Math', studentGender: 'male', area: 'Kolatoli', daysPerWeek: 3, salary: 5000 };
+  for (const [code, gender, who] of [[106, 'male', 'শিক্ষকগণ'], [107, 'female', 'শিক্ষিকাগণ'], [108, 'any', 'শিক্ষক/ শিক্ষিকাগণ']]) {
+    const post = buildPost({ ...base, code, tutorGender: gender }, o);
+    assert.ok(post.includes(`✅ পড়াতে আগ্রহী ${who} আবেদন করবেন যেভাবে:\n১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${code} এর জন্য ফর্মটি পূরণ করে দিন\n\nআমরা আপনার ডিটেইলস ও অভিজ্ঞতা দেখে আপনাকে ফোন / মেসেজ করব।\n`), `${code} ${gender}`);
+    assert.ok(post.includes(`/apply?code=${code}`));
+  }
+});
+
+test('SALARY in words can be typed everywhere (poster box, ledger cell) and is shown as a clear badge on the site', async () => {
+  const L = require('../utils/ledger');
+  assert.deepEqual(L.validateField('salary', 'আলোচনা সাপেক্ষে'), { ok: true, value: 'আলোচনা সাপেক্ষে' }); assert.deepEqual(L.validateField('salary', ''), { ok: true, value: '' }); assert.equal(L.validateField('salary', 'x'.repeat(60)).value.length, 40);
+  const s = await boot(); await s.req('/lang/en');
+  try {
+    await s.post('/request', guardianForm({ salary: 'আলোচনা সাপেক্ষে' })); await s.post('/request', guardianForm({ salary: '5000', subject: 'English' }));
+    const list = (await s.req('/tuitions')).text;
+    assert.match(list, /<span class="salary salary-note">আলোচনা সাপেক্ষে<\/span>/); assert.match(list, /<span class="salary">৳5,000/);
+    assert.match((await s.req('/tuitions/1001')).text, /class="detail-salary salary-note">আলোচনা সাপেক্ষে/); assert.match((await s.req('/tuitions/1002')).text, /class="detail-salary">৳5,000/);
+    await adminLogin(s);
+    const poster = (await s.req('/admin/poster?code=1001')).text;
+    assert.doesNotMatch(poster, /id="salary"[^>]*inputmode="numeric"/, 'no number keypad on the salary box'); assert.match(poster, /আলোচনা সাপেক্ষে/);
+    await adminPost(s, '/admin/tuitions/1001/status', { status: 'filled' }); await adminPost(s, '/admin/tuitions/1002/status', { status: 'filled' });
+    const neg = s.fake.state.ledger.find((r) => r.tuitionCode === 1001); const num = s.fake.state.ledger.find((r) => r.tuitionCode === 1002);
+    assert.equal(neg.salaryText, 'আলোচনা সাপেক্ষে'); assert.equal(num.salary, 5000);
+    let page = (await s.req('/admin/ledger')).text; assert.match(page, /data-field="salary"[^>]*value="আলোচনা সাপেক্ষে"/); assert.doesNotMatch(page, /data-field="salary"[^>]*inputmode/);
+    const save = async (row, value) => s.req(`/admin/ledger/${row._id}`, { method: 'POST', form: { _csrf: await s.csrf('/admin/ledger'), field: 'salary', value }, headers: { 'x-requested-with': 'fetch' } });
+    assert.deepEqual(JSON.parse((await save(neg, '৬,০০০')).text), { ok: true, value: '6000' }); assert.deepEqual([neg.salary, neg.salaryText], [6000, '']);
+    assert.deepEqual(JSON.parse((await save(neg, 'Negotiable')).text), { ok: true, value: 'Negotiable' }); assert.deepEqual([neg.salary, neg.salaryText], [null, 'Negotiable']);
+    assert.deepEqual(JSON.parse((await save(neg, '')).text), { ok: true, value: '' }); assert.deepEqual([neg.salary, neg.salaryText], [null, '']);
+    await save(neg, '4000+'); assert.match((await s.req('/admin/ledger?q=4000%2B')).text, /<tr id="row-/);
+    assert.match((await s.req('/admin/ledger.csv')).text, /4000\+/);
   } finally { await s.close(); }
 });

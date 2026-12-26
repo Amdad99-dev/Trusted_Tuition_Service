@@ -15,7 +15,7 @@
 
     <h2 class="form-section field-wide"><%= t('tutor.sectionYou') %></h2>
     <%- include('../partials/field', { f: { name: 'tutorName', label: 'tutor.name', required: true, maxlength: 80, placeholder: 'tutor.namePh', autocomplete: 'name' } }) %>
-    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', type: 'tel', required: true, maxlength: 11, minlength: 11, pattern: '01[0-9]{9}', placeholder: 'tutor.phonePh', inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'tutor.phone', type: 'tel', required: true, phone: true, placeholder: 'tutor.phonePh', inputmode: 'tel', autocomplete: 'tel', digitsOnly: true } }) %>
 
     <!-- Tutor's location: type or pick (any place; text that is not in the list is accepted as typed) -->
     <%- include('../partials/pick-box', { pb: { name: 'location', label: lang === 'en' ? 'Your Location (Area)' : 'আপনার লোকেশন (এলাকা)', pick: 'area', value: values.location, error: errors.location, required: true, wide: true, maxlength: 80, hint: true, placeholder: lang === 'en' ? 'Area name: type or pick' : 'এলাকার নাম লিখুন বা বেছে নিন…' } }) %>

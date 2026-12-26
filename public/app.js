@@ -39,6 +39,38 @@
     });
   });
 
+  // Mobile numbers: spaces, dashes and "+" can be typed and are NOT counted; only the digits count (11, or 13 with +88).
+  function phoneLimit(v) { return /^\s*\+?\s*88/.test(v) ? 13 : 11; }
+  function phoneDigits(v) { return v.replace(/\D/g, ''); }
+  function phoneNote(input, show) {
+    var next = input.nextElementSibling;
+    var note = next && next.classList && next.classList.contains('phone-short') ? next : null;
+    if (!show) { if (note) note.remove(); input.removeAttribute('aria-invalid'); return; }
+    if (!note) { note = document.createElement('p'); note.className = 'field-error phone-short'; note.setAttribute('role', 'alert'); input.parentNode.insertBefore(note, input.nextSibling); }
+    note.textContent = input.getAttribute('data-short-msg') || '';
+    input.setAttribute('aria-invalid', 'true');
+  }
+  function phoneIsShort(input) { var n = phoneDigits(input.value).length; return n > 0 && n < phoneLimit(input.value); }
+  document.querySelectorAll('input[data-phone]').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var v = input.value.replace(/[০-৯]/g, function (d) { return String(BN.indexOf(d)); }).replace(/[^0-9+\-\s()]/g, '');
+      var limit = phoneLimit(v), count = 0, out = '';
+      for (var i = 0; i < v.length; i++) {            // keep everything, but drop the digits after the limit
+        if (/\d/.test(v[i])) { if (count >= limit) continue; count++; }
+        out += v[i];
+      }
+      if (out !== input.value) input.value = out;
+      if (!phoneIsShort(input)) phoneNote(input, false);
+    });
+    input.addEventListener('blur', function () { phoneNote(input, phoneIsShort(input)); });
+  });
+  document.addEventListener('submit', function (e) { // a short number stops the form before it is sent
+    var bad = e.target.querySelector ? Array.prototype.find.call(e.target.querySelectorAll('input[data-phone]'), phoneIsShort) : null;
+    if (!bad) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    phoneNote(bad, true); bad.focus();
+  }, true);
+
   // SSC / HSC result: only numbers from 1.00 to 5.00 can be typed (Bangla digits are turned into English digits)
   document.querySelectorAll('input[data-gpa]').forEach(function (input) {
     var last = '';

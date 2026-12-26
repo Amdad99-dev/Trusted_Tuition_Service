@@ -39,7 +39,7 @@
             <th class="c-no">#</th><th class="c-id">Tuition ID</th><th class="c-date">Date</th>
             <th class="c-md">Guardian name</th><th class="c-ph">Guardian number</th>
             <th class="c-md">Teacher name</th><th class="c-ph">Teacher number (ID)</th>
-            <th class="c-lg">Teacher address</th><th class="c-md">Area</th><th class="c-sm">Salary ৳</th>
+            <th class="c-lg">Teacher address</th><th class="c-md">Area</th><th class="c-sm">Salary</th>
             <th class="c-fee">Media fee paid ৳</th><th class="c-lg">Note</th><th class="c-x"></th>
           </tr>
         </thead>
@@ -55,7 +55,7 @@
             <td><input class="cell" type="tel" data-field="teacherPhone" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.teacherPhone %>" aria-label="Teacher number"></td>
             <td><input class="cell" data-field="teacherAddress" data-id="<%= r._id %>" maxlength="150" value="<%= r.teacherAddress %>" title="<%= r.teacherInfo %>" aria-label="Teacher address"></td>
             <td><input class="cell" data-field="area" data-id="<%= r._id %>" maxlength="80" value="<%= r.area %>" aria-label="Area"></td>
-            <td><input class="cell" data-field="salary" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.salary === null || r.salary === undefined ? '' : r.salary %>" aria-label="Salary"></td>
+            <td><input class="cell" data-field="salary" data-id="<%= r._id %>" maxlength="40" value="<%= r.salaryText || (r.salary === null || r.salary === undefined ? '' : r.salary) %>" aria-label="Salary"></td>
             <td><input class="cell cell-fee" data-field="mediaFee" data-id="<%= r._id %>" inputmode="numeric" value="<%= r.mediaFee === null || r.mediaFee === undefined ? '' : r.mediaFee %>" placeholder="<%= r.feeHint ? r.feeHint : '' %>" aria-label="Media fee paid"></td>
             <td><input class="cell" data-field="note" data-id="<%= r._id %>" maxlength="300" value="<%= r.note %>" aria-label="Note"></td>
             <td class="c-x">

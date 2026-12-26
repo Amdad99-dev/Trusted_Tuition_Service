@@ -38,7 +38,7 @@ function validateSuggestion(body) {
   if (!ROLES.includes(values.role)) errors.role = err('err.choice');
   if (values.name.length > 80) errors.name = err('err.maxLength', { max: 80 });
   let phone = '';
-  if (values.phone) { phone = normalizeBdMobile(values.phone); if (!phone) errors.phone = err('err.phone'); }
+  if (values.phone) { phone = normalizeBdMobile(values.phone); if (!phone) errors.phone = toAsciiDigits(values.phone).replace(/\D/g, '').length < 11 ? err('err.phoneShort') : err('err.phone'); }
   if (!values.message) errors.message = err('err.required');
   else if (values.message.length < 3) errors.message = err('err.minLength', { min: 3 });
   else if (values.message.length > 1000) errors.message = err('err.maxLength', { max: 1000 });

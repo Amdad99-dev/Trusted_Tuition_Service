@@ -16,7 +16,7 @@
       <div><label for="dept">Preferred tutor department</label><input class="input" id="dept" list="dept-list"><datalist id="dept-list"><option value="Any Department"><option value="CSE"><option value="EEE"><option value="BBA"><option value="Physics"><option value="Chemistry"><option value="Mathematics"><option value="English"><option value="Bangla"><option value="Accounting"><option value="MBBS / Medical"></datalist></div>
       <div class="pm-wide"><label for="subject">Subject</label><input class="input" id="subject"></div>
       <div class="pm-wide"><label for="school">Student’s school / madrasah / college (optional, type or pick)</label><input class="input" id="school" list="school-list" autocomplete="off"><datalist id="school-list"><% schools.forEach(function (n) { %><option value="<%= n %>"><% }) %></datalist></div>
-      <div><label for="salary">Salary (taka / month)</label><input class="input" id="salary" inputmode="numeric"></div>
+      <div><label for="salary">Salary (amount or any words)</label><input class="input" id="salary" maxlength="40"></div>
       <div><label for="time">Time</label><input class="input" id="time"></div>
       <div class="pm-wide"><label for="location">Location</label><input class="input" id="location"></div>
       <div class="pm-sep">Your business details (saved on this device, so you type them once)</div>

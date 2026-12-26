@@ -11,7 +11,7 @@
     <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <%- include('../partials/field', { f: { name: 'role', label: 'sg.role', type: 'select', required: true, default: 'guest', options: [{ value: 'guardian', label: t('rv.roleGuardian') }, { value: 'teacher', label: t('rv.roleTeacher') }, { value: 'guest', label: t('rv.roleGuest') }] } }) %>
     <%- include('../partials/field', { f: { name: 'name', label: 'sg.name', maxlength: 80, autocomplete: 'name' } }) %>
-    <%- include('../partials/field', { f: { name: 'phone', label: 'sg.phone', type: 'tel', maxlength: 11, inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true, hint: 'sg.phoneHint' } }) %>
+    <%- include('../partials/field', { f: { name: 'phone', label: 'sg.phone', type: 'tel', phone: true, inputmode: 'tel', autocomplete: 'tel', digitsOnly: true, hint: 'sg.phoneHint' } }) %>
     <%- include('../partials/field', { f: { name: 'message', label: 'sg.message', type: 'textarea', rows: 6, maxlength: 1000, placeholder: 'sg.messagePh', required: true, wide: true } }) %>
     <div class="field field-wide"><button class="btn btn-primary btn-block btn-lg" type="submit"><%= t('sg.submit') %></button></div>
   </form>

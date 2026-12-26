@@ -147,7 +147,7 @@ function createFakeServices() {
     async fillFrom({ tuition, app }) {
       const data = {
         tuitionCode: tuition.code, guardianName: tuition.guardianName || '', guardianPhone: tuition.guardianPhone || '', area: tuition.area === 'Other' && tuition.areaOther ? tuition.areaOther : String(tuition.area),
-        salary: typeof tuition.salary === 'number' ? tuition.salary : null, teacherName: app ? app.tutorName || '' : '', teacherPhone: app ? app.tutorPhone || '' : '',
+        salary: typeof tuition.salary === 'number' ? tuition.salary : null, salaryText: tuition.salaryText || '', teacherName: app ? app.tutorName || '' : '', teacherPhone: app ? app.tutorPhone || '' : '',
         teacherAddress: app ? app.location || '' : '', teacherInfo: app ? [app.university, app.department].filter(Boolean).join(', ') : '',
       };
       const cur = state.ledger.find((r) => r.tuitionId === tuition._id);
@@ -157,7 +157,7 @@ function createFakeServices() {
       return { ...cur };
     },
     async createManual(f = {}) { const doc = { _id: newId(), tuitionCode: null, guardianName: '', guardianPhone: '', teacherName: '', teacherPhone: '', teacherAddress: '', teacherInfo: '', area: '', salary: null, mediaFee: null, note: '', manual: true, filledAt: new Date(), ...f }; state.ledger.push(doc); return { ...doc }; },
-    async updateField(id, field, value) { const r = state.ledger.find((x) => x._id === id); if (!r) return null; r[field] = value; return { ...r }; },
+    async updateField(id, field, value) { const r = state.ledger.find((x) => x._id === id); if (!r) return null; if (field === 'salary') { const p = require('../utils/salary').parseSalary(value); r.salary = p.empty ? null : p.salary; r.salaryText = p.empty ? '' : p.salaryText; } else r[field] = value; return { ...r }; },
     async updateTeacherAll(phone, { name, address }) { const rows = state.ledger.filter((r) => r.teacherPhone === phone); rows.forEach((r) => { if (name !== undefined) r.teacherName = name; if (address !== undefined) r.teacherAddress = address; }); return rows.length; },
     async remove(id) { const i = state.ledger.findIndex((x) => x._id === id); return i < 0 ? null : state.ledger.splice(i, 1)[0]; },
   };

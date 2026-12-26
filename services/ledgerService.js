@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const LedgerEntry = require('../models/LedgerEntry');
 const defaultLog = require('../logger');
 const { optionLabel } = require('../utils/options');
+const { parseSalary } = require('../utils/salary');
 
 const SECRET = '+guardianPhoneEnc +teacherPhoneEnc';
 const MAX_ROWS = 5000;
@@ -31,7 +32,7 @@ function createLedgerService({ vault }) {
     const data = {
       tuitionCode: tuition.code, guardianName: tuition.guardianName || '', guardianPhone: tuition.guardianPhone || '',
       area: tuition.area === 'Other' && tuition.areaOther ? tuition.areaOther : optionLabel('areas', tuition.area, 'en'),
-      salary: typeof tuition.salary === 'number' ? tuition.salary : null,
+      salary: typeof tuition.salary === 'number' ? tuition.salary : null, salaryText: tuition.salaryText || '',
       teacherName: app ? app.tutorName || '' : '', teacherPhone: app ? app.tutorPhone || '' : '', teacherAddress: app ? app.location || '' : '',
       teacherInfo: app ? [app.university, app.department].filter(Boolean).join(', ') : '',
     };
@@ -40,7 +41,7 @@ function createLedgerService({ vault }) {
       return reveal((await LedgerEntry.create({
         tuitionId: tuition._id, tuitionCode: data.tuitionCode, guardianName: data.guardianName, guardianPhoneEnc: data.guardianPhone ? vault.encrypt(data.guardianPhone) : undefined,
         teacherName: data.teacherName, teacherPhoneEnc: data.teacherPhone ? vault.encrypt(data.teacherPhone) : undefined, teacherAddress: data.teacherAddress,
-        teacherInfo: data.teacherInfo, area: data.area, salary: data.salary, filledAt: new Date(),
+        teacherInfo: data.teacherInfo, area: data.area, salary: data.salary, salaryText: data.salaryText, filledAt: new Date(),
       })).toObject());
     }
     const cur = reveal(existing);
@@ -49,6 +50,7 @@ function createLedgerService({ vault }) {
     if (!cur.guardianPhone && data.guardianPhone) $set.guardianPhoneEnc = vault.encrypt(data.guardianPhone);
     if (!cur.teacherPhone && data.teacherPhone) $set.teacherPhoneEnc = vault.encrypt(data.teacherPhone);
     if ((cur.salary === null || cur.salary === undefined) && data.salary !== null) $set.salary = data.salary;
+    if (!cur.salaryText && (cur.salary === null || cur.salary === undefined) && data.salaryText) $set.salaryText = data.salaryText;
     if (Object.keys($set).length) await LedgerEntry.updateOne({ _id: existing._id }, { $set });
     return cur;
   }
@@ -66,7 +68,8 @@ function createLedgerService({ vault }) {
   /** Changes ONE cell (value already checked). Returns the stored value or null when the row does not exist. */
   async function updateField(id, field, value) {
     if (!validId(id)) return null;
-    const update = PHONE_COLUMN[field]
+    if (field === 'salary') { const p = parseSalary(value); value = { salary: p.empty ? null : p.salary, salaryText: p.empty ? '' : p.salaryText }; }
+    const update = field === 'salary' ? { $set: value } : PHONE_COLUMN[field]
       ? (value ? { $set: { [PHONE_COLUMN[field]]: vault.encrypt(value) } } : { $unset: { [PHONE_COLUMN[field]]: '' } })
       : { $set: { [field]: value } };
     const doc = await LedgerEntry.findByIdAndUpdate(id, update, { returnDocument: 'after', runValidators: true }).select(SECRET).lean();

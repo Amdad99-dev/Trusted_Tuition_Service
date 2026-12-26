@@ -54,7 +54,7 @@ function buildPost(t, o = {}) {
     `🤝 মিডিয়া ফি: ${fee}`,
     bar,
     `✅ পড়াতে আগ্রহী ${WHO_APPLY[t.tutorGender] || WHO_APPLY.any} আবেদন করবেন যেভাবে:`,
-    `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} দিয়ে ফর্ম পূরণ করুন\n\nআপনার ডিটেইলস দেখে আমরা আপনাকে মেসেজ / ফোন করব।`,
+    `১) নিচের লিংকে ঢুকুন\n২) টিউশন কোড #${t.code} এর জন্য ফর্মটি পূরণ করে দিন\n\nআমরা আপনার ডিটেইলস ও অভিজ্ঞতা দেখে আপনাকে ফোন / মেসেজ করব।`,
     site ? `👉 আবেদন করুন: ${site}/apply?code=${t.code}` : '',
     `👥 টিউশনটি আপনার পরিচিত ${WHO_FRIENDS[t.tutorGender] || WHO_FRIENDS.any} কাছেও শেয়ার করে দিন, কেউ আগ্রহী হলে সহজেই আবেদন করতে পারবেন। 🙏`,
     bar,
@@ -101,8 +101,13 @@ const siteBase = (configured, req) => trimUrl(configured) || (req && req.get && 
 function buildWhatsappPost(t, o = {}) {
   const site = trimUrl(o.siteUrl);
   const friends = WHO_FRIENDS[t.tutorGender] || WHO_FRIENDS.any;
+  const who = {
+    male: '📌 শুধুমাত্র আগ্রহী ছেলে শিক্ষকগণ এই লিংকে আবেদন করুন।',
+    female: '📌 শুধুমাত্র আগ্রহী মেয়ে শিক্ষিকাগণ এই লিংকে আবেদন করুন।',
+  }[t.tutorGender] || '📌 ছেলে ও মেয়ে, উভয় শিক্ষক/ শিক্ষিকাই এই লিংকে আবেদন করতে পারবেন।';
   return [
     `📢 টিউশন কোড #${t.code}`,
+    who,
     site ? `✅ আবেদন করুন: ${site}/apply?code=${t.code}` : '',
     `👥 পরিচিত ${friends} সাথে শেয়ার করুন 🙏`,
     site ? `🌐 নতুন টিউশনের আপডেট: ${site}` : '',

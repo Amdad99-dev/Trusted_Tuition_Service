@@ -18,6 +18,7 @@ const ledgerSchema = new mongoose.Schema(
     teacherInfo: { type: String, trim: true, maxlength: 150, default: '' }, // university / department
     area: { type: String, trim: true, maxlength: 80, default: '' }, // area of the tuition
     salary: { type: Number, min: 0, max: 10000000, default: null },
+    salaryText: { type: String, trim: true, maxlength: 40, default: '' }, // salary written in words, e.g. "আলোচনা সাপেক্ষে"
     mediaFee: { type: Number, min: 0, max: 10000000, default: null }, // what the tutor paid us; typed by the owner
     note: { type: String, trim: true, maxlength: 300, default: '' },
     filledAt: { type: Date, default: Date.now },

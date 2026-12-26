@@ -37,7 +37,7 @@ function createLedgerController({ ledger, config }) {
       if (!v.ok) return wantsJson(req) ? res.status(422).json({ ok: false, error: v.error }) : res.redirect(303, '/admin/ledger?ok=invalid');
       const row = await ledger.updateField(req.params.id, field, v.value);
       if (!row) return wantsJson(req) ? res.status(404).json({ ok: false, error: 'This row no longer exists.' }) : next();
-      const shown = field === 'filledAt' ? dayOf(row.filledAt) : row[field] === null || row[field] === undefined ? '' : String(row[field]);
+      const shown = field === 'filledAt' ? dayOf(row.filledAt) : field === 'salary' ? String(row.salaryText || (row.salary === null || row.salary === undefined ? '' : row.salary)) : row[field] === null || row[field] === undefined ? '' : String(row[field]);
       return wantsJson(req) ? res.json({ ok: true, value: shown }) : res.redirect(303, '/admin/ledger');
     },
 

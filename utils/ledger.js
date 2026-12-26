@@ -7,8 +7,8 @@ const DHAKA_MS = 6 * 3600 * 1000; // Bangladesh time is UTC+6
 
 const TEXT_FIELDS = { guardianName: 80, teacherName: 80, teacherAddress: 150, teacherInfo: 150, area: 80, note: 300 };
 const PHONE_FIELDS = ['guardianPhone', 'teacherPhone'];
-const MONEY_FIELDS = ['salary', 'mediaFee'];
-const EDITABLE = [...Object.keys(TEXT_FIELDS), ...PHONE_FIELDS, ...MONEY_FIELDS, 'tuitionCode', 'filledAt'];
+const MONEY_FIELDS = ['mediaFee'];
+const EDITABLE = [...Object.keys(TEXT_FIELDS), ...PHONE_FIELDS, ...MONEY_FIELDS, 'salary', 'tuitionCode', 'filledAt'];
 
 /** Day shown in the sheet (Bangladesh time) as YYYY-MM-DD. */
 const dayOf = (d) => (d ? new Date(new Date(d).getTime() + DHAKA_MS).toISOString().slice(0, 10) : '');
@@ -33,6 +33,7 @@ function validateField(field, raw) {
     if (field === 'tuitionCode' && n < 1) return { ok: false, error: 'The tuition ID must be 1 or more.' };
     return { ok: true, value: n };
   }
+  if (field === 'salary') return { ok: true, value: cleanLine(input).slice(0, 40) }; // an amount or any words; split into number / text when stored
   if (field === 'filledAt') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(toAsciiDigits(input).trim());
     if (!m) return { ok: false, error: 'Choose a date.' };
@@ -48,7 +49,7 @@ function validateField(field, raw) {
 }
 
 const haystack = (r) => [
-  r.tuitionCode, r.guardianName, r.guardianPhone, r.teacherName, r.teacherPhone, r.teacherAddress, r.teacherInfo, r.area, r.note, r.salary, r.mediaFee, dayOf(r.filledAt),
+  r.tuitionCode, r.guardianName, r.guardianPhone, r.teacherName, r.teacherPhone, r.teacherAddress, r.teacherInfo, r.area, r.note, r.salary, r.salaryText, r.mediaFee, dayOf(r.filledAt),
 ].filter((x) => x !== null && x !== undefined && x !== '').join(' \n ').toLowerCase();
 
 /** Every word of the search must appear somewhere in the row (name, ANY part of a number, address, area, ID, note...). */
@@ -94,7 +95,7 @@ const csvCell = (v) => {
 
 function toCsv(rows) {
   const head = ['Tuition ID', 'Date', 'Guardian name', 'Guardian number', 'Teacher name', 'Teacher number (ID)', 'Teacher address', 'University / department', 'Area', 'Salary', 'Media fee paid', 'Note'];
-  const lines = rows.map((r) => [r.tuitionCode, dayOf(r.filledAt), r.guardianName, r.guardianPhone, r.teacherName, r.teacherPhone, r.teacherAddress, r.teacherInfo, r.area, r.salary, r.mediaFee, r.note].map(csvCell).join(','));
+  const lines = rows.map((r) => [r.tuitionCode, dayOf(r.filledAt), r.guardianName, r.guardianPhone, r.teacherName, r.teacherPhone, r.teacherAddress, r.teacherInfo, r.area, r.salaryText || r.salary, r.mediaFee, r.note].map(csvCell).join(','));
   return `\ufeff${[head.map(csvCell).join(','), ...lines].join('\r\n')}\r\n`; // BOM: Excel / Google Sheets read Bangla correctly
 }
 

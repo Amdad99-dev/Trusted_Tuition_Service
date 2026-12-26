@@ -8,7 +8,7 @@
   <form class="panel form-grid" method="post" action="/admin/applications/<%= app._id %>/edit" data-once novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include('../partials/field', { f: { name: 'tutorName', label: 'Tutor name', required: true, maxlength: 80 } }) %>
-    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'Tutor mobile number', type: 'tel', required: true, maxlength: 11, inputmode: 'numeric', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'tutorPhone', label: 'Tutor mobile number', type: 'tel', required: true, phone: true, inputmode: 'tel', digitsOnly: true } }) %>
     <%- include('../partials/field', { f: { name: 'university', label: 'College / University', required: true, maxlength: 150 } }) %>
     <%- include('../partials/field', { f: { name: 'department', label: 'Department', required: true, maxlength: 100 } }) %>
     <%- include('../partials/field', { f: { name: 'location', label: 'Tutor location (area)', required: true, maxlength: 80, wide: true } }) %>
