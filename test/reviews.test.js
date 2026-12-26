@@ -711,3 +711,50 @@ test('SALARY in words can be typed everywhere (poster box, ledger cell) and is s
     assert.match((await s.req('/admin/ledger.csv')).text, /4000\+/);
   } finally { await s.close(); }
 });
+
+test('PHONE BOX (script): only digits stay in the box (spaces, dashes, + vanish), at most 11; a copied number fills all 11; a short number stops the form', () => {
+  const vm = require('vm'); const fs = require('fs');
+  const code = fs.readFileSync('public/app.js', 'utf8');
+  function makeInput(value) {
+    const handlers = {}; const attrs = { 'data-short-msg': 'SHORT' };
+    const parent = { children: [], insertBefore(n) { this.children.push(n); inp.nextElementSibling = n; } };
+    const inp = { value, nextElementSibling: null, parentNode: parent, classList: { contains: () => false }, addEventListener: (t, f) => { handlers[t] = f; }, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, focus() { this.focused = true; }, handlers, attrs };
+    return inp;
+  }
+  const input = makeInput('');
+  const docHandlers = {};
+  const doc = {
+    querySelectorAll: (sel) => (sel === 'input[data-phone]' ? [input] : []), querySelector: () => null, getElementById: () => null,
+    addEventListener: (t, f, cap) => { (docHandlers[t] = docHandlers[t] || []).push({ f, cap }); }, createElement: () => ({ setAttribute() {}, className: '' }), documentElement: { classList: { add() {} } }, body: { classList: { add() {} } },
+  };
+  const win = { addEventListener() {}, matchMedia: () => ({ matches: false }), location: { pathname: '/' }, localStorage: { getItem() {}, setItem() {} } };
+  vm.runInNewContext(code, { document: doc, window: win, navigator: {}, setTimeout, console, location: win.location, localStorage: win.localStorage, Array, String, parseFloat, parseInt, isNaN, Math });
+  const type = (v) => { input.value = v; input.handlers.input(); return input.value; };
+  assert.equal(type('0171-234 5678'), '01712345678', 'a copied number with a dash and spaces fills all 11 digits'); assert.equal(type('01712 345 678'), '01712345678'); assert.equal(type('+88 01712-345678'), '01712345678', '+88 in front is dropped'); assert.equal(type('+8801712345678'), '01712345678');
+  assert.equal(type('01712 3456789'), '01712345678', 'the 12th digit is not accepted');
+  assert.equal(type('০১৭১২৩৪৫৬৭৮'), '01712345678'); assert.equal(type('017'), '017', 'typing digit by digit works'); assert.equal(type('0171abc2345678'), '01712345678');
+  input.value = '01712345'; input.handlers.blur(); assert.equal(input.nextElementSibling.textContent, 'SHORT'); assert.equal(input.attrs['aria-invalid'], 'true');
+  const submit = docHandlers.submit.filter((h) => h.cap).pop().f; const ev = (extra) => ({ target: { querySelector: () => null, querySelectorAll: () => [input] }, preventDefault() { extra.p = true; }, stopImmediatePropagation() { extra.s = true; } });
+  let r = {}; input.value = '0171234'; submit(ev(r)); assert.ok(r.p && r.s, 'a short number blocks the form');
+  r = {}; input.value = '01712 345678'; submit(ev(r)); assert.ok(!r.p, 'a full number goes through');
+});
+
+test('PHONE BOX (server): no character limit on the box, short numbers get "number is short", spaces / dashes are accepted', async () => {
+  const s = await boot(); await s.req('/lang/en');
+  try {
+    for (const p of ['/request', '/apply', '/suggest']) {
+      const page = (await s.req(p)).text; const tag = page.match(/<input[^>]*data-phone[^>]*>/);
+      assert.ok(tag, p); assert.doesNotMatch(tag[0], /maxlength=|minlength=|pattern=/, 'no character limit: separators are free'); assert.match(tag[0], /data-short-msg="The number is too short/);
+    }
+    const short = await s.post('/request', guardianForm({ guardianPhone: '0171-234 567' }));
+    assert.equal(short.status, 422); assert.match(short.text, /The number is too short: please enter all 11 digits\./); assert.equal(s.fake.state.tuitions.length, 0);
+    assert.match((await s.post('/request', guardianForm({ guardianPhone: '02123456789' }))).text, /Enter a valid Bangladeshi mobile number/, 'a full length but wrong number is "not valid"');
+    assert.equal((await s.post('/request', guardianForm({ guardianPhone: '0171-234 5678' }))).status, 303); assert.equal(s.fake.state.tuitions[0].guardianPhone, '01712345678', 'saved without spaces and dashes');
+    assert.equal((await s.post('/request', guardianForm({ guardianPhone: '০১৭১২ ৩৪৫-৬৭৮', subject: 'English' }))).status, 303);
+    assert.match((await s.post('/suggest', { role: 'guest', message: 'hello there', phone: '0171' }, '/suggest')).text, /The number is too short/);
+    await s.req('/lang/bn');
+    assert.match((await s.post('/request', guardianForm({ guardianPhone: '0171' }))).text, /নম্বর কম হয়েছে, ১১টি সংখ্যা দিন/);
+    await adminLogin(s);
+    assert.match((await s.req('/admin/tuitions/1001/edit')).text, /name="guardianPhone"[^>]*data-phone/);
+  } finally { await s.close(); }
+});

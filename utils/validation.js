@@ -3,6 +3,8 @@ const { cleanLine, cleanMultiline } = require('./text');
 const { normalizeBdMobile, toAsciiDigits } = require('./phone');
 const O = require('./options');
 const { parseSalary } = require('./salary');
+/** "too short" (fewer than 11 digits) or just "not a valid number" */
+const phoneError = (raw) => (toAsciiDigits(String(raw || '')).replace(/\D/g, '').length < 11 ? err('err.phoneShort') : err('err.phone'));
 const { resolveArea, resolveDepartment } = require('./pickLists');
 
 const err = (key, params = {}) => ({ key, params });
@@ -66,7 +68,7 @@ function validateGuardianRequest(body) {
   text(errors, 'guardianName', values.guardianName, { required: true, min: 2, max: 80 });
   const phone = normalizeBdMobile(values.guardianPhone);
   if (!values.guardianPhone) errors.guardianPhone = err('err.required');
-  else if (!phone) errors.guardianPhone = err('err.phone');
+  else if (!phone) errors.guardianPhone = phoneError(values.guardianPhone);
   text(errors, 'subject', values.subject, { required: true, min: 2, max: 100 });
   text(errors, 'tutorDepartment', values.tutorDepartment, { max: 80 });
   text(errors, 'classLevel', values.classLevel, { required: true, max: 40 });
@@ -161,7 +163,7 @@ function validateTutorApplication(body) {
   const location = where ? (where.area === 'Other' ? where.areaOther : where.area) : '';
   const phone = normalizeBdMobile(values.tutorPhone);
   if (!values.tutorPhone) errors.tutorPhone = err('err.required');
-  else if (!phone) errors.tutorPhone = err('err.phone');
+  else if (!phone) errors.tutorPhone = phoneError(values.tutorPhone);
   text(errors, 'sscSchool', values.sscSchool, { required: true, min: 2, max: 150 });
   const sscGpa = parseGpa(values.sscResult);
   if (!values.sscResult) errors.sscResult = err('err.required');

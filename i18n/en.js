@@ -304,4 +304,5 @@ module.exports = {
   'rv.suggestTitle': 'Have an idea to make our service better?',
   'rv.suggestText': 'Tell us what to add or change. We read every message.',
   'rv.suggestBtn': 'Give a suggestion',
+  'err.phoneShort': 'The number is too short: please enter all 11 digits.',
 };

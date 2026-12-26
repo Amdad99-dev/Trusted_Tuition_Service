@@ -15,7 +15,7 @@
 
     <h2 class="form-section field-wide"><%= t('req.sectionYou') %></h2>
     <%- include('../partials/field', { f: { name: 'guardianName', label: 'req.name', required: true, maxlength: 80, placeholder: 'req.namePh', autocomplete: 'name' } }) %>
-    <%- include('../partials/field', { f: { name: 'guardianPhone', label: 'req.phone', type: 'tel', required: true, maxlength: 11, minlength: 11, pattern: '01[0-9]{9}', placeholder: 'req.phonePh', inputmode: 'numeric', autocomplete: 'tel', digitsOnly: true } }) %>
+    <%- include('../partials/field', { f: { name: 'guardianPhone', label: 'req.phone', type: 'tel', required: true, phone: true, placeholder: 'req.phonePh', inputmode: 'tel', autocomplete: 'tel', digitsOnly: true } }) %>
 
     <h2 class="form-section field-wide"><%= t('req.sectionTuition') %></h2>
     <%- include('../partials/field', { f: { name: 'subject', label: 'req.subject', required: true, maxlength: 100, placeholder: 'req.subjectPh' } }) %>

@@ -106,7 +106,8 @@ test('validation: honeypot flags bots; tutor form works with every new field', (
   assert.equal(ok.data.tutorPhone, '01912345678');
   const bad = validateTutorApplication({});
   assert.deepEqual(Object.keys(bad.errors).sort(), ['department', 'experience', 'hscCollege', 'hscResult', 'location', 'sscResult', 'sscSchool', 'tuitionCodes', 'tutorName', 'tutorPhone', 'university']);
-  assert.equal(validateTutorApplication({ ...goodTutor(), tutorPhone: '123' }).errors.tutorPhone.key, 'err.phone');
+  assert.equal(validateTutorApplication({ ...goodTutor(), tutorPhone: '123' }).errors.tutorPhone.key, 'err.phoneShort', 'fewer than 11 digits = the number is short');
+  assert.equal(validateTutorApplication({ ...goodTutor(), tutorPhone: '02123456789' }).errors.tutorPhone.key, 'err.phone', '11 digits but not a mobile number = not valid');
 });
 test('validation: tuition code list parsing', () => {
   assert.deepEqual(parseTuitionCodes('1001').codes, [1001]);

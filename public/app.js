@@ -39,9 +39,14 @@
     });
   });
 
-  // Mobile numbers: spaces, dashes and "+" can be typed and are NOT counted; only the digits count (11, or 13 with +88).
-  function phoneLimit(v) { return /^\s*\+?\s*88/.test(v) ? 13 : 11; }
-  function phoneDigits(v) { return v.replace(/\D/g, ''); }
+  // Mobile numbers: ONLY digits stay in the box (spaces, dashes and "+" are removed by themselves, so a copied
+  // "0171-234 5678" becomes 01712345678) and only 11 digits can be written. "+88 / 88" in front is dropped.
+  var PHONE_LEN = 11;
+  function onlyPhoneDigits(v) {
+    var d = v.replace(/[০-৯]/g, function (c) { return String(BN.indexOf(c)); }).replace(/\D/g, '');
+    if (d.indexOf('880') === 0 && d.length > PHONE_LEN) d = d.slice(2);   // 8801712345678 -> 01712345678
+    return d.slice(0, PHONE_LEN);
+  }
   function phoneNote(input, show) {
     var next = input.nextElementSibling;
     var note = next && next.classList && next.classList.contains('phone-short') ? next : null;
@@ -50,16 +55,11 @@
     note.textContent = input.getAttribute('data-short-msg') || '';
     input.setAttribute('aria-invalid', 'true');
   }
-  function phoneIsShort(input) { var n = phoneDigits(input.value).length; return n > 0 && n < phoneLimit(input.value); }
+  function phoneIsShort(input) { var n = input.value.length; return n > 0 && n < PHONE_LEN; }
   document.querySelectorAll('input[data-phone]').forEach(function (input) {
     input.addEventListener('input', function () {
-      var v = input.value.replace(/[০-৯]/g, function (d) { return String(BN.indexOf(d)); }).replace(/[^0-9+\-\s()]/g, '');
-      var limit = phoneLimit(v), count = 0, out = '';
-      for (var i = 0; i < v.length; i++) {            // keep everything, but drop the digits after the limit
-        if (/\d/.test(v[i])) { if (count >= limit) continue; count++; }
-        out += v[i];
-      }
-      if (out !== input.value) input.value = out;
+      var v = onlyPhoneDigits(input.value);
+      if (v !== input.value) input.value = v;
       if (!phoneIsShort(input)) phoneNote(input, false);
     });
     input.addEventListener('blur', function () { phoneNote(input, phoneIsShort(input)); });
